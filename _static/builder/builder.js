@@ -178,9 +178,9 @@
     if (Math.abs(to - from) < 2) return;
     stage.style.height = from + 'px'; stage.style.overflow = 'hidden';
     void stage.offsetHeight;
-    stage.style.transition = 'height ' + (REDUCED ? 0.12 : 0.24) + 's cubic-bezier(0.2, 0.7, 0.2, 1)';
+    stage.style.transition = 'height ' + (REDUCED ? 0.12 : 0.3) + 's cubic-bezier(0.2, 0.7, 0.2, 1)';
     stage.style.height = to + 'px';
-    setTimeout(function () { stage.style.height = ''; stage.style.overflow = ''; stage.style.transition = ''; }, REDUCED ? 140 : 260);
+    setTimeout(function () { stage.style.height = ''; stage.style.overflow = ''; stage.style.transition = ''; }, REDUCED ? 140 : 320);
   }
 
   function field(opts, control) {
