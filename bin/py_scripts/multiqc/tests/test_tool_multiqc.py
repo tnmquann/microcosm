@@ -28,8 +28,10 @@ class ToolMultiqcTest(unittest.TestCase):
             path.write_text(text)
         return path
 
-    def run_tool(self, name: str, *inputs: Path) -> dict:
-        self.assertEqual(tool.main(["--tool", name, *map(str, inputs), "--outdir", str(self.out), "--top", "1"]), 0)
+    def run_tool(self, name: str, *inputs: Path, extra: tuple = ()) -> dict:
+        for old in self.out.glob("*_mqc.json"):
+            old.unlink()
+        self.assertEqual(tool.main(["--tool", name, *map(str, inputs), "--outdir", str(self.out), "--top", "1", *extra]), 0)
         return {path.name: json.loads(path.read_text()) for path in self.out.glob("*_mqc.json")}
 
     def seqkit(self) -> Path:
@@ -101,12 +103,48 @@ class ToolMultiqcTest(unittest.TestCase):
         self.assertEqual((row["hits"], row["perfect"], row["strict"], row["drug_classes"]), (2, 1, 1, 2))
 
     def test_sylph_profile(self):
-        header = "Sample_file\tGenome_file\tTaxonomic_abundance\tAdjusted_ANI\tContig_name\n"
-        prof = self.write("profile/s1.tsv", header + "r.fq\tg/GCF_1.fna.gz\t70\t98\tNZ_1 Acinetobacter baumannii ATCC 19606 chromosome, complete genome\n"
-                          "r.fq\tg/GCF_2.fna.gz\t30\t96\tNZ_2 Staphylococcus epidermidis NBRC 100911 chromosome\n")
-        written = self.run_tool("sylph", prof.parent)
+        header = "Sample_file\tGenome_file\tTaxonomic_abundance\tSequence_abundance\tAdjusted_ANI\tContig_name\n"
+        prof = self.write("profile/s1.tsv", header + "r.fq\tg/GCF_1.fna.gz\t70\t40\t98\tNZ_1 Acinetobacter baumannii ATCC 19606 chromosome, complete genome\n"
+                          "r.fq\tg/GCF_2.fna.gz\t30\t20\t96\tNZ_2 Staphylococcus epidermidis NBRC 100911 chromosome\n")
+        written = self.run_tool("sylph", prof.parent, extra=("--datatype", "taxonomic_abundance"))
         self.assertEqual(written["sylph_mqc.json"]["data"]["s1"], {"genomes": 2, "mean_ani": 97.0})
-        self.assertEqual(written["sylph_abundance_mqc.json"]["data"][0]["s1"], {"Acinetobacter baumannii ATCC 19606": 70.0, tool.OTHER: 30.0})
+        plot = written["sylph_abundance_mqc.json"]
+        self.assertEqual(plot["data"][0]["s1"], {"Acinetobacter baumannii ATCC 19606": 70.0, tool.OTHER: 30.0})
+        self.assertIn("% genomes", plot["pconfig"]["ylab"])
+        # sequence_abundance (default): share of reads, the rest is Unclassified
+        plot = self.run_tool("sylph", prof.parent)["sylph_abundance_mqc.json"]
+        self.assertEqual(plot["data"][0]["s1"], {"Acinetobacter baumannii ATCC 19606": 40.0, tool.OTHER: 20.0, tool.UNCLASSIFIED: 40.0})
+        self.assertIn("% reads", plot["pconfig"]["ylab"])
+        self.assertFalse(plot["pconfig"]["cpswitch"])
+
+    def test_sylph_read_counts(self):
+        # sylph --estimate-read-counts: Sequence_abundance holds read counts -> counts plot with a percent switch
+        header = "Sample_file\tGenome_file\tTaxonomic_abundance\tSequence_abundance\tAdjusted_ANI\tContig_name\n"
+        prof = self.write("counts/s1.tsv", header + "r.fq\tg/GCF_1.fna.gz\t70\t7000\t98\tNZ_1 Acinetobacter baumannii\n"
+                          "r.fq\tg/GCF_2.fna.gz\t30\t3000\t96\tNZ_2 Staphylococcus epidermidis\n")
+        plot = self.run_tool("sylph", prof.parent)["sylph_abundance_mqc.json"]
+        self.assertEqual(plot["data"][0]["s1"], {"Acinetobacter baumannii": 7000.0, tool.OTHER: 3000.0})
+        self.assertTrue(plot["pconfig"]["cpswitch"] and plot["pconfig"]["cpswitch_c_active"])
+        self.assertIn("estimated reads", plot["pconfig"]["ylab"])
+
+    def test_sylphtax_follows_datatype(self):
+        mpa = ("#SampleID\tr.fq\tTaxonomies_used:['gtdb']\nclade_name\trelative_abundance\tsequence_abundance\tANI (if strain-level)\n"
+               "d__Bacteria\t100\t60\tNA\n"
+               "d__Bacteria|p__Bacillota\t75\t20\tNA\n"
+               "d__Bacteria|p__Pseudomonadota\t25\t40\tNA\n"
+               "d__Bacteria|p__Bacillota|c__B|o__L|f__L|g__L|s__L lactis\t75\t20\tNA\n"
+               "d__Bacteria|p__Pseudomonadota|c__G|o__E|f__E|g__E|s__E coli\t25\t40\tNA\n"
+               "d__Bacteria|p__Pseudomonadota|c__G|o__E|f__E|g__E|s__E coli|t__GCF_1\t25\t40\t99\n")
+        self.write("tax/s1.sylphmpa", mpa)
+        tax = self.run_tool("sylphtax", self.tmp / "tax", extra=("--datatype", "taxonomic_abundance"))["sylphtax_mqc.json"]
+        labels = tax["pconfig"]["data_labels"]
+        self.assertEqual(labels, ["Strain", "Species", "Phylum", "Domain"])  # ranks present in the file
+        self.assertEqual(tax["data"][labels.index("Phylum")]["s1"], {"p__Bacillota": 75.0, tool.OTHER: 25.0})
+        self.assertIn("taxonomic_abundance", tax["pconfig"]["title"])
+        seq = self.run_tool("sylphtax", self.tmp / "tax")["sylphtax_mqc.json"]
+        self.assertEqual(seq["data"][labels.index("Phylum")]["s1"], {"p__Pseudomonadota": 40.0, tool.OTHER: 20.0, tool.UNCLASSIFIED: 40.0})
+        self.assertEqual(seq["data"][labels.index("Domain")]["s1"], {"d__Bacteria": 60.0, tool.OTHER: 0.0, tool.UNCLASSIFIED: 40.0})
+        self.assertIn("sequence_abundance", seq["pconfig"]["title"])
 
     def test_kleborate_presets(self):
         cols = ["strain", "enterobacterales__species__species", "klebsiella_pneumo_complex__mlst__ST",
