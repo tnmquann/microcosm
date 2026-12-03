@@ -7,7 +7,13 @@ Unlike batch processing, this doesn't need to concatenate multiple samples.
 
 import argparse
 import os
+import sys
+
 import pandas as pd
+
+# yacht_representative.py is staged next to this script (Nextflow task dir) or lives beside it in bin/
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from yacht_representative import AUDIT_COLUMNS, configure_logging, merge_with_representatives  # noqa: E402
 
 
 def calculate_relative_abundance(row):
@@ -126,8 +132,9 @@ def process_yacht_results(yacht_xlsx_path, output_dir, sample_id):
     return yacht_processed_path
 
 
-def merge_results(sourmash_csv_path, yacht_csv_path, output_dir, sample_id, 
-                  remove_unclassified=False, min_coverage=None):
+def merge_results(sourmash_csv_path, yacht_csv_path, output_dir, sample_id,
+                  remove_unclassified=False, min_coverage=None, yacht_config=None,
+                  representative_min_ani=None):
     """Merge sourmash and YACHT results for a single sample."""
     print(f"Merging results for sample: {sample_id}")
     
@@ -141,19 +148,20 @@ def merge_results(sourmash_csv_path, yacht_csv_path, output_dir, sample_id,
     # Rename 'name' column to 'organism_name' for merging
     if 'name' in sourmash_df.columns:
         sourmash_df = sourmash_df.rename(columns={'name': 'organism_name'})
-    
+
     # Load YACHT results if available
+    yacht_df = None
     if yacht_csv_path and os.path.exists(yacht_csv_path):
         try:
             yacht_df = pd.read_csv(yacht_csv_path)
-            # Merge dataframes
-            merged = pd.merge(sourmash_df, yacht_df, on=['organism_name', 'WGS_ID'], how='outer')
         except Exception as e:
             print(f"Warning: Error loading YACHT results: {e}")
-            merged = sourmash_df
     else:
         print("Warning: YACHT results not available, using only sourmash results")
-        merged = sourmash_df
+
+    # Merge on organism_name + WGS_ID, then map gather genomes that YACHT dereplicated away to the
+    # closest YACHT genome of this sample (yacht_match / yacht_representative / yacht_representative_ani)
+    merged = merge_with_representatives(sourmash_df, yacht_df, yacht_config, representative_min_ani)
     
     # Save the initial merged dataframe
     merged_csv_path = os.path.join(output_dir, f'{sample_id}_merged_sourmash_yacht.csv')
@@ -163,11 +171,12 @@ def merge_results(sourmash_csv_path, yacht_csv_path, output_dir, sample_id,
     merged.to_excel(merged_xlsx_path, index=False)
     print(f"Saved merged results to: {merged_csv_path}")
     
-    # Define final columns
+    # Define final columns. relative_abundance is each gather row's own sourmash share (never copied
+    # from a YACHT representative), so rows kept through a representative are not counted twice.
     final_cols = [
         'organism_name', 'WGS_ID', 'relative_abundance', 'p_vals',
         'actual_confidence_with_coverage', 'alt_confidence_mut_rate_with_coverage', 'file_name'
-    ]
+    ] + AUDIT_COLUMNS
     
     # Filter to available columns
     available_final_cols = [col for col in final_cols if col in merged.columns]
@@ -232,8 +241,15 @@ def main():
                         help='Remove unclassified rows and normalize abundance')
     parser.add_argument('--min_coverage', type=float, default=None,
                         help='Filter by a specific min_coverage value')
-    
+    parser.add_argument('--representative_min_ani', type=float, default=None,
+                        help='Minimum max-containment ANI between a gather genome and its YACHT representative '
+                             '(default: ani_thresh of the YACHT config)')
+    parser.add_argument('--yacht_config', type=str, default=None,
+                        help='YACHT database *_config.json: map gather matches that YACHT dereplicated away '
+                             'to the closest YACHT genome of the sample (max containment ANI >= ani_thresh)')
+
     args = parser.parse_args()
+    configure_logging()
     
     # Create output directory
     os.makedirs(args.output_dir, exist_ok=True)
@@ -259,7 +275,9 @@ def main():
         args.output_dir,
         args.sample_id,
         remove_unclassified=args.remove_unclassified,
-        min_coverage=args.min_coverage
+        min_coverage=args.min_coverage,
+        yacht_config=args.yacht_config,
+        representative_min_ani=args.representative_min_ani
     )
     
     print(f"\nSingle sample processing complete for: {args.sample_id}")

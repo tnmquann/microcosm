@@ -173,11 +173,14 @@ workflow READ_BASED_SINGLERUN {
             }
 
         process_singlesketch_script = file("${projectDir}/bin/py_scripts/read_based/process_singlesketch_results.py", checkIfExists: true)
+        yacht_representative_script = file("${projectDir}/bin/py_scripts/read_based/yacht_representative.py", checkIfExists: true)
 
         PROCESS_READBASED_RESULTS_SINGLESKETCH(
             ch_combined_for_processing.map { meta, gather_csv, _yacht_xlsx -> [meta, gather_csv] },
             ch_combined_for_processing.map { meta, _gather_csv, yacht_xlsx -> [meta, yacht_xlsx] },
-            process_singlesketch_script
+            process_singlesketch_script,
+            yacht_representative_script,
+            file(params.yacht_database, checkIfExists: true)
         )
         versions_ch = versions_ch.mix(PROCESS_READBASED_RESULTS_SINGLESKETCH.out.versions.first())
 

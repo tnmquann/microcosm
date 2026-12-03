@@ -15,6 +15,8 @@ process PROCESS_READBASED_RESULTS {
     path process_yacht_results_script
     path concat_yacht_xlsx_script
     path merged_yacht_sourmash_script
+    path yacht_representative_script, stageAs: 'yacht_representative.py' // imported by merged_yacht_sourmash.py
+    path yacht_config // YACHT *_config.json (--yacht_database): maps gather genomes YACHT dereplicated away
 
     output:
     tuple val(meta), path("final_results"), emit: final_results
@@ -26,6 +28,12 @@ process PROCESS_READBASED_RESULTS {
     def py_args_script2 = task.ext.py_args_script2 ?: ''
     def py_args_script3 = task.ext.py_args_script3 ?: ''
     def py_args_script4 = task.ext.py_args_script4 ?: ''
+    // module-managed arguments of merged_yacht_sourmash.py
+    def reserved = ['--yacht_config']
+    def overridden = py_args_script4.tokenize().findAll { arg -> reserved.any { flag -> arg == flag || arg.startsWith("${flag}=") } }
+    if (overridden) {
+        error("PROCESS_READBASED_RESULTS: ext.py_args_script4 cannot set the module-managed argument(s) ${overridden.join(', ')}; use --yacht_database")
+    }
     """
     mkdir -p final_results
     mkdir -p temp_text_files
@@ -57,6 +65,7 @@ process PROCESS_READBASED_RESULTS {
         -d1 final_results \\
         -d2 temp_text_files \\
         -d3 temp_yacht_results \\
+        --yacht_config ${yacht_config} \\
         $py_args_script4
 
     cat <<-END_VERSIONS > versions.yml

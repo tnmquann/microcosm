@@ -12,6 +12,8 @@ process PROCESS_READBASED_RESULTS_SINGLESKETCH {
     tuple val(meta), path(gather_csv)
     tuple val(meta2), path(yacht_xlsx)
     path process_singlesketch_script
+    path yacht_representative_script, stageAs: 'yacht_representative.py' // imported by process_singlesketch_results.py
+    path yacht_config // YACHT *_config.json (--yacht_database): maps gather genomes YACHT dereplicated away
 
     output:
     tuple val(meta), path("*_processedresult"), emit: final_results
@@ -22,6 +24,12 @@ process PROCESS_READBASED_RESULTS_SINGLESKETCH {
     def prefix = task.ext.prefix ?: meta.id ?: 'sample'
     def min_coverage = task.ext.min_coverage ?: 0.05
     def py_args = task.ext.py_args ?: ''
+    // module-managed arguments of process_singlesketch_results.py
+    def reserved = ['--yacht_config']
+    def overridden = py_args.tokenize().findAll { arg -> reserved.any { flag -> arg == flag || arg.startsWith("${flag}=") } }
+    if (overridden) {
+        error("PROCESS_READBASED_RESULTS_SINGLESKETCH: ext.py_args cannot set the module-managed argument(s) ${overridden.join(', ')}; use --yacht_database")
+    }
     """
     mkdir -p ${prefix}
     mkdir -p yacht_processed
@@ -42,6 +50,7 @@ process PROCESS_READBASED_RESULTS_SINGLESKETCH {
         -o ${prefix}_processedresult \\
         --remove_unclassified \\
         --min_coverage ${min_coverage} \\
+        --yacht_config ${yacht_config} \\
         $py_args
 
     # Copy YACHT xlsx to yacht_processed for publishing

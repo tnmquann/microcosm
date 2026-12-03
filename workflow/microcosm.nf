@@ -378,8 +378,9 @@ workflow MICROCOSM {
                 READ_BASED_SYLPH(cleaned_reads_source, deriveReadbasedBatchPrefix(params.outdir), !run_microcosm_readbased)
                 read_based_versions_ch = read_based_versions_ch.mix(READ_BASED_SYLPH.out.versions)
                 read_based_rgi_ch = read_based_rgi_ch.mix(READ_BASED_SYLPH.out.rgi_results)
-                // MultiQC's sylphtax module reads the sylph-tax *.sylphmpa profiles (--enable_sylphtax)
-                multiqc_files_ch = multiqc_files_ch.mix(READ_BASED_SYLPH.out.sylphtax.map { _meta, sylphmpa -> sylphmpa })
+                // sylph-tax *.sylphmpa profiles (--enable_sylphtax): top taxa per rank in the --sylph_datatype abundance
+                // (MultiQC's own sylphtax module always plots relative_abundance, so it is not used)
+                tool_mqc_ch = tool_mqc_ch.mix(READ_BASED_SYLPH.out.sylphtax.map { _meta, sylphmpa -> ['sylphtax', sylphmpa] })
                 // sylph profile itself (works without sylph-tax)
                 tool_mqc_ch = tool_mqc_ch.mix(READ_BASED_SYLPH.out.profile.map { _meta, profile -> ['sylph', profile] })
             }

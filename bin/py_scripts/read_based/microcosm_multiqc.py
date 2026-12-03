@@ -4,9 +4,11 @@
 Reads <prefix>.processed_microcosm.csv (post_processing.py default output) and
 writes microcosm_mqc.json: one "microcosm" section with one "Top taxa" bar
 graph that has a tab per rank (Strain = genome, Species ... Domain), laid out
-like MultiQC's sylph-tax module. Values are percent of weighted k-mers
-(f_weighted_at_rank); per rank the --top taxa by summed abundance are shown,
-the rest of the classified part is "Other", and "Unclassified" stays separate.
+like MultiQC's sylph-tax module. --datatype (the pipeline passes --microcosm_datatype) picks the value:
+sequence_abundance = percent of weighted k-mers (f_weighted_at_rank), with "Unclassified" separate;
+taxonomic_abundance = percent of genomes (f_taxonomic_at_rank: sequence share / genome size, classified
+part only, so no "Unclassified"). Per rank the --top taxa by summed abundance are shown and the rest of
+the classified part is "Other".
 One bar per sample at one YACHT min_coverage level (--min_coverage, the level post-processing
 was asked for; the pipeline passes the --min_coverage of --readbased_postprocess_options, default 0.05):
 a genome's min_coverage cell lists every level it passes ("min_coverage0.1 | min_coverage0.05"),
@@ -24,7 +26,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-VERSION = "3.0.0"
+VERSION = "3.1.0"
+VALUE_COLUMN = {"sequence_abundance": "f_weighted_at_rank", "taxonomic_abundance": "f_taxonomic_at_rank"}
 # tab label -> lineage index (None = genome / match_name)
 RANKS = [("Strain", None), ("Species", 6), ("Genus", 5), ("Family", 4), ("Order", 3), ("Class", 2), ("Phylum", 1), ("Domain", 0)]
 OTHER, UNCLASSIFIED = "zzy_other", "zzz_unclassified"
@@ -59,18 +62,22 @@ def taxon(row: dict, index: int | None) -> str | None:
     return name if name and not name.endswith("__") else None
 
 
-def build(rows: list[dict], top: int, min_coverage: float | None = None, remove_unclassified: bool = False) -> tuple[list[dict], list[dict], list[str]]:
+def build(rows: list[dict], top: int, min_coverage: float | None = None, remove_unclassified: bool = False,
+          datatype: str = "sequence_abundance") -> tuple[list[dict], list[dict], list[str]]:
+    column = VALUE_COLUMN[datatype]
+    if datatype == "taxonomic_abundance":
+        remove_unclassified = True  # classified genomes only: already 100 %, nothing to show as unclassified
     selected = select_rows(rows, min_coverage)
     share: dict[str, float] = defaultdict(float)
     for row in selected:
-        share[row["sample_name"]] += float(row.get("f_weighted_at_rank") or 0) * 100
+        share[row["sample_name"]] += float(row.get(column) or 0) * 100
     samples = sorted({row["sample_name"] for row in rows})
     datasets, categories, labels = [], [], []
     for label, index in RANKS:
         values: dict[str, dict[str, float]] = {sample: defaultdict(float) for sample in samples}
         for row in selected:
             sample = row["sample_name"]
-            value = float(row.get("f_weighted_at_rank") or 0) * 100
+            value = float(row.get(column) or 0) * 100
             if remove_unclassified and share[sample] > 0:
                 value *= 100 / share[sample]
             values[sample][taxon(row, index) or UNCLASSIFIED] += value
@@ -104,25 +111,31 @@ def build(rows: list[dict], top: int, min_coverage: float | None = None, remove_
 
 
 def write_json(path: Path, datasets: list[dict], categories: list[dict], labels: list[str], top: int,
-               min_coverage: float | None = None, remove_unclassified: bool = False) -> None:
+               min_coverage: float | None = None, remove_unclassified: bool = False,
+               datatype: str = "sequence_abundance") -> None:
     level = f"YACHT min_coverage {min_coverage:g}; " if min_coverage is not None else ""
-    scale = ("unclassified sequence removed and taxa rescaled to 100 % (--remove_unclassified). "
-             if remove_unclassified else "Unclassified = sequence not assigned at that rank. ")
+    if datatype == "taxonomic_abundance":
+        unit, ylab = "percent of genomes (taxonomic abundance, f_taxonomic_at_rank)", "Taxonomic abundance (% genomes)"
+        scale = "Classified genomes only (sums to 100 %; unclassified reads have no genome size). "
+    else:
+        unit, ylab = "percent of weighted k-mers (sequence abundance, f_weighted_at_rank)", "Sequence abundance (% weighted k-mers)"
+        scale = ("unclassified sequence removed and taxa rescaled to 100 % (--remove_unclassified). "
+                 if remove_unclassified else "Unclassified = sequence not assigned at that rank. ")
     content = {
         "id": "microcosm",
         "section_name": "microcosm",
         "section_anchor": "microcosm",
         "description": (
             "Read-based taxonomic profile from microcosm (sourmash fastmultigather + YACHT, GTDB). "
-            f"{level}Top {top} taxa per rank as percent of weighted k-mers; Other = remaining classified taxa; "
+            f"{level}Top {top} taxa per rank as {unit} (--microcosm_datatype {datatype}); Other = remaining classified taxa; "
             f"{scale}Full table: "
             "Readbased_Analysis/Post_processing/&lt;prefix&gt;_default/&lt;prefix&gt;.processed_microcosm.csv."
         ),
         "plot_type": "bargraph",
         "pconfig": {
             "id": "microcosm-top-n-plot",
-            "title": "microcosm: Top taxa",
-            "ylab": "Relative Abundance (% weighted k-mers)",
+            "title": f"microcosm: Top taxa ({datatype})",
+            "ylab": ylab,
             "data_labels": labels,
             "cpswitch": False,
         },
@@ -139,18 +152,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--top", type=int, default=10)
     parser.add_argument("--min_coverage", type=float, help="YACHT min_coverage level to plot (default: every row as one bar)")
     parser.add_argument("--remove_unclassified", action="store_true", help="drop Unclassified and rescale taxa to 100 %%")
+    parser.add_argument("--datatype", choices=sorted(VALUE_COLUMN), default="sequence_abundance",
+                        help="sequence_abundance (f_weighted_at_rank) or taxonomic_abundance (f_taxonomic_at_rank)")
     parser.add_argument("--version", action="version", version=VERSION)
     args = parser.parse_args(argv)
     with args.input.open(newline="") as handle:
         rows = list(csv.DictReader(handle))
-    missing = {"sample_name", "lineage", "f_weighted_at_rank", "match_name"} - set(rows[0] if rows else {})
+    missing = {"sample_name", "lineage", VALUE_COLUMN[args.datatype], "match_name"} - set(rows[0] if rows else {})
     if rows and missing:
         raise SystemExit(f"{args.input}: missing column(s) {sorted(missing)}")
     args.outdir.mkdir(parents=True, exist_ok=True)
-    datasets, categories, labels = build(rows, args.top, args.min_coverage, args.remove_unclassified)
+    datasets, categories, labels = build(rows, args.top, args.min_coverage, args.remove_unclassified, args.datatype)
     if args.min_coverage is not None and not datasets:
         print(f"WARNING: no taxa at min_coverage {args.min_coverage:g} in {args.input}", file=sys.stderr)
-    write_json(args.outdir / "microcosm_mqc.json", datasets, categories, labels, args.top, args.min_coverage, args.remove_unclassified)
+    write_json(args.outdir / "microcosm_mqc.json", datasets, categories, labels, args.top, args.min_coverage, args.remove_unclassified,
+               args.datatype)
     print(f"{len(rows)} rows, ranks {labels} -> {args.outdir / 'microcosm_mqc.json'}", file=sys.stderr)
     return 0
 

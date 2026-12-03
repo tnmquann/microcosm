@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.0.1 - 2026-12-03
+
+Patch release. Requires Nextflow ≥ 26.04. No new pipeline parameters; outputs gain three audit columns.
+
+### Fixed
+
+- **Gather matches to genomes removed by YACHT's ANI dereplication were reported as unclassified.** YACHT keeps one genome per group closer than the database's `ani_thresh` (set by the user at `yacht train`; 0.995 in our GTDB databases), while the sourmash gather database is often the full genome set (GTDB R226 full: 732,475 genomes for gather, 311,640 in YACHT). Gather then picks genomes YACHT never saw; the name-based merge left them without a YACHT decision, so `--min_coverage` dropped them and their reads went to `unclassified`. Now each such genome is compared with the genomes YACHT reported for the same sample (max containment ANI of the sketches in the YACHT database's `intermediate_files/signatures/`, read with the Python standard library and cached); a YACHT genome at ANI ≥ the database's `ani_thresh` (read from the `--yacht_database` JSON, not a fixed value) is its representative and its YACHT decision is used (the one YACHT called at the highest `min_coverage`). Name, lineage and abundance stay the gather genome's; `f_weighted_at_rank`, `f_taxonomic_at_rank` and `match_genome_bp` formulas are unchanged, and rows that already matched by name keep identical values. This covers both the batch (`PROCESS_READBASED_RESULTS`) and the single-sample (`--enable_singlesketch`, `PROCESS_READBASED_RESULTS_SINGLESKETCH`) paths; both now receive `--yacht_database` (module-managed `--yacht_config`). Missing or unreadable YACHT files fall back to the old behaviour with a warning.
+- **`--enable_singlesketch` with `--readbased_postprocess` failed** in the all-sample aggregate (`MERGE_READBASED_POSTPROCESS_INPUTS`): the container has no `find`, and its `versions.yml` heredoc never closed.
+- **MultiQC abundance plots ignored `--microcosm_datatype` / `--sylph_datatype`.** The microcosm plot always showed the sequence share and the sylph / sylph-tax plots always the taxonomic share. They now show the chosen value (`sequence_abundance`: share of reads with Unclassified, or estimated reads with a counts/percent switch when sylph ran with `--estimate-read-counts`; `taxonomic_abundance`: share of classified genomes) and name it in the title and axis. The sylph-tax plot (a tab per rank) replaces MultiQC's sylphtax module, which can only show `relative_abundance`.
+
+### Added
+
+- Audit columns `yacht_match` (`exact` | `representative` | `none`), `yacht_representative` and `yacht_representative_ani` in `merged_sourmash_yacht.csv`, the `*_removeuncl*` tables and (appended last) the processed CSV, plus a per-sample log line with the share of gather weight in each class (WARNING above 5 % `none`). See [YACHT representatives](https://github.com/tnmquann/microcosm#yacht-representatives).
+- `--representative_min_ani` for `merged_yacht_sourmash.py` / `process_singlesketch_results.py` (custom config via `ext.py_args_script4` / `ext.py_args`; default: the YACHT database's `ani_thresh`).
+
+### Changed
+
+- `post_processing.py --min_coverage`: a gather row is kept when its `file_name` (the `min_coverage` levels at which YACHT called the genome present) contains the requested level; it no longer also needs a non-empty `relative_abundance` (the merge-time sourmash share, which no post-processing formula uses: `f_weighted_at_rank` is recomputed from `unique_intersect_bp`, `median_abund` and `total_weighted_hashes`). Pipeline results do not change (gather rows always carry it); externally merged tables are no longer dropped for that column alone.
+- Docs: build the sourmash gather database from the same genomes as the YACHT database, or expect representatives.
+
+**Full changelog**: [2.0.0...2.0.1](https://github.com/tnmquann/microcosm/compare/2.0.0...2.0.1)
+
 ## 2.0.0 - 2026-11-20
 
 First release under the name **microcosm** (formerly **metaflow**; the GitHub repository moved from
