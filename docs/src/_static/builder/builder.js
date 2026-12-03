@@ -1201,7 +1201,7 @@
       onchange: function (e) { S.nf.revision = e.target.value; commit(true); }
     }, list.map(function (v) {
       return h('option', { value: v, selected: v === cur ? true : null }, v + (v === RELEASES[0] ? ' (latest)' : ''));
-    }).concat([h('option', { value: 'dev', selected: cur === 'dev' ? true : null }, 'dev (latest code, not a release)')]));
+    }).concat([h('option', { value: 'dev', selected: cur === 'dev' ? true : null }, 'dev (unreleased)')]));
     if (compact) return h('label', { class: 'mcb-version' }, h('span', null, 'microcosm'), select);
     var fixes = missedFixes();
     var help = 'The command runs this release (-r). Commands and links made for an older release keep working.' +
