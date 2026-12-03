@@ -12,7 +12,7 @@ Patch release. Requires Nextflow ≥ 26.04. No new pipeline parameters; outputs 
 
 ### Added
 
-- Audit columns `yacht_match` (`exact` | `representative` | `none`), `yacht_representative` and `yacht_representative_ani` in `merged_sourmash_yacht.csv`, the `*_removeuncl*` tables and (appended last) the processed CSV, plus a per-sample log line with the share of gather weight in each class (WARNING above 5 % `none`). See [YACHT representatives](README.md#yacht-representatives).
+- Audit columns `yacht_match` (`exact` | `representative` | `none`), `yacht_representative` and `yacht_representative_ani` in `merged_sourmash_yacht.csv`, the `*_removeuncl*` tables and (appended last) the processed CSV, plus a per-sample log line with the share of gather weight in each class (WARNING above 5 % `none`). See [YACHT representatives](https://github.com/tnmquann/microcosm#yacht-representatives).
 - `--representative_min_ani` for `merged_yacht_sourmash.py` / `process_singlesketch_results.py` (custom config via `ext.py_args_script4` / `ext.py_args`; default: the YACHT database's `ani_thresh`).
 
 ### Changed
