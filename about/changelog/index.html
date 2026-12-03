@@ -137,17 +137,23 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#id1">2.0.0 - 2026-11-20</a><ul>
+<li><a class="reference internal" href="#id1">2.0.1 - 2026-12-03</a><ul>
+<li><a class="reference internal" href="#fixed">Fixed</a></li>
+<li><a class="reference internal" href="#added">Added</a></li>
+<li><a class="reference internal" href="#changed">Changed</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#id2">2.0.0 - 2026-11-20</a><ul>
 <li><a class="reference internal" href="#breaking-changes">Breaking changes</a></li>
-<li><a class="reference internal" href="#added">Added</a><ul>
+<li><a class="reference internal" href="#id3">Added</a><ul>
 <li><a class="reference internal" href="#read-based-analysis-84">Read-based analysis (#84)</a></li>
 <li><a class="reference internal" href="#bacterial-genome-downstream-analysis-86">Bacterial genome downstream analysis (#86)</a></li>
 <li><a class="reference internal" href="#multiqc-report">MultiQC report</a></li>
 <li><a class="reference internal" href="#other">Other</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#changed">Changed</a></li>
-<li><a class="reference internal" href="#fixed">Fixed</a></li>
+<li><a class="reference internal" href="#id4">Changed</a></li>
+<li><a class="reference internal" href="#id5">Fixed</a></li>
 <li><a class="reference internal" href="#dependencies">Dependencies</a></li>
 </ul>
 </li>
@@ -185,7 +191,34 @@ data-aria-dark="Switch to auto color mode">
 <h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading">¶</a></h1>
 <p>All releases: <a class="reference external" href="https://github.com/tnmquann/microcosm/releases">GitHub releases</a>.</p>
 <section id="id1">
-<h2>2.0.0 - 2026-11-20<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2>2.0.1 - 2026-12-03<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p>Patch release. Requires Nextflow ≥ 26.04. No new pipeline parameters; outputs gain three audit columns.</p>
+<section id="fixed">
+<h3>Fixed<a class="headerlink" href="#fixed" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><strong>Gather matches to genomes removed by YACHT's ANI dereplication were reported as unclassified.</strong> YACHT keeps one genome per group closer than the database's <code class="docutils literal notranslate"><span class="pre">ani_thresh</span></code> (set by the user at <code class="docutils literal notranslate"><span class="pre">yacht</span> <span class="pre">train</span></code>; 0.995 in our GTDB databases), while the sourmash gather database is often the full genome set (GTDB R226 full: 732,475 genomes for gather, 311,640 in YACHT). Gather then picks genomes YACHT never saw; the name-based merge left them without a YACHT decision, so <code class="docutils literal notranslate"><span class="pre">--min_coverage</span></code> dropped them and their reads went to <code class="docutils literal notranslate"><span class="pre">unclassified</span></code>. Now each such genome is compared with the genomes YACHT reported for the same sample (max containment ANI of the sketches in the YACHT database's <code class="docutils literal notranslate"><span class="pre">intermediate_files/signatures/</span></code>, read with the Python standard library and cached); a YACHT genome at ANI ≥ the database's <code class="docutils literal notranslate"><span class="pre">ani_thresh</span></code> (read from the <code class="docutils literal notranslate"><span class="pre">--yacht_database</span></code> JSON, not a fixed value) is its representative and its YACHT decision is used (the one YACHT called at the highest <code class="docutils literal notranslate"><span class="pre">min_coverage</span></code>). Name, lineage and abundance stay the gather genome's; <code class="docutils literal notranslate"><span class="pre">f_weighted_at_rank</span></code>, <code class="docutils literal notranslate"><span class="pre">f_taxonomic_at_rank</span></code> and <code class="docutils literal notranslate"><span class="pre">match_genome_bp</span></code> formulas are unchanged, and rows that already matched by name keep identical values. This covers both the batch (<code class="docutils literal notranslate"><span class="pre">PROCESS_READBASED_RESULTS</span></code>) and the single-sample (<code class="docutils literal notranslate"><span class="pre">--enable_singlesketch</span></code>, <code class="docutils literal notranslate"><span class="pre">PROCESS_READBASED_RESULTS_SINGLESKETCH</span></code>) paths; both now receive <code class="docutils literal notranslate"><span class="pre">--yacht_database</span></code> (module-managed <code class="docutils literal notranslate"><span class="pre">--yacht_config</span></code>). Missing or unreadable YACHT files fall back to the old behaviour with a warning.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">--enable_singlesketch</span></code> with <code class="docutils literal notranslate"><span class="pre">--readbased_postprocess</span></code> failed</strong> in the all-sample aggregate (<code class="docutils literal notranslate"><span class="pre">MERGE_READBASED_POSTPROCESS_INPUTS</span></code>): the container has no <code class="docutils literal notranslate"><span class="pre">find</span></code>, and its <code class="docutils literal notranslate"><span class="pre">versions.yml</span></code> heredoc never closed.</p></li>
+<li><p><strong>MultiQC abundance plots ignored <code class="docutils literal notranslate"><span class="pre">--microcosm_datatype</span></code> / <code class="docutils literal notranslate"><span class="pre">--sylph_datatype</span></code>.</strong> The microcosm plot always showed the sequence share and the sylph / sylph-tax plots always the taxonomic share. They now show the chosen value (<code class="docutils literal notranslate"><span class="pre">sequence_abundance</span></code>: share of reads with Unclassified, or estimated reads with a counts/percent switch when sylph ran with <code class="docutils literal notranslate"><span class="pre">--estimate-read-counts</span></code>; <code class="docutils literal notranslate"><span class="pre">taxonomic_abundance</span></code>: share of classified genomes) and name it in the title and axis. The sylph-tax plot (a tab per rank) replaces MultiQC's sylphtax module, which can only show <code class="docutils literal notranslate"><span class="pre">relative_abundance</span></code>.</p></li>
+</ul>
+</section>
+<section id="added">
+<h3>Added<a class="headerlink" href="#added" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p>Audit columns <code class="docutils literal notranslate"><span class="pre">yacht_match</span></code> (<code class="docutils literal notranslate"><span class="pre">exact</span></code> | <code class="docutils literal notranslate"><span class="pre">representative</span></code> | <code class="docutils literal notranslate"><span class="pre">none</span></code>), <code class="docutils literal notranslate"><span class="pre">yacht_representative</span></code> and <code class="docutils literal notranslate"><span class="pre">yacht_representative_ani</span></code> in <code class="docutils literal notranslate"><span class="pre">merged_sourmash_yacht.csv</span></code>, the <code class="docutils literal notranslate"><span class="pre">*_removeuncl*</span></code> tables and (appended last) the processed CSV, plus a per-sample log line with the share of gather weight in each class (WARNING above 5 % <code class="docutils literal notranslate"><span class="pre">none</span></code>). See <a class="reference external" href="https://github.com/tnmquann/microcosm#yacht-representatives">YACHT representatives</a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--representative_min_ani</span></code> for <code class="docutils literal notranslate"><span class="pre">merged_yacht_sourmash.py</span></code> / <code class="docutils literal notranslate"><span class="pre">process_singlesketch_results.py</span></code> (custom config via <code class="docutils literal notranslate"><span class="pre">ext.py_args_script4</span></code> / <code class="docutils literal notranslate"><span class="pre">ext.py_args</span></code>; default: the YACHT database's <code class="docutils literal notranslate"><span class="pre">ani_thresh</span></code>).</p></li>
+</ul>
+</section>
+<section id="changed">
+<h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">post_processing.py</span> <span class="pre">--min_coverage</span></code>: a gather row is kept when its <code class="docutils literal notranslate"><span class="pre">file_name</span></code> (the <code class="docutils literal notranslate"><span class="pre">min_coverage</span></code> levels at which YACHT called the genome present) contains the requested level; it no longer also needs a non-empty <code class="docutils literal notranslate"><span class="pre">relative_abundance</span></code> (the merge-time sourmash share, which no post-processing formula uses: <code class="docutils literal notranslate"><span class="pre">f_weighted_at_rank</span></code> is recomputed from <code class="docutils literal notranslate"><span class="pre">unique_intersect_bp</span></code>, <code class="docutils literal notranslate"><span class="pre">median_abund</span></code> and <code class="docutils literal notranslate"><span class="pre">total_weighted_hashes</span></code>). Pipeline results do not change (gather rows always carry it); externally merged tables are no longer dropped for that column alone.</p></li>
+<li><p>Docs: build the sourmash gather database from the same genomes as the YACHT database, or expect representatives.</p></li>
+</ul>
+<p><strong>Full changelog</strong>: <a class="reference external" href="https://github.com/tnmquann/microcosm/compare/2.0.0...2.0.1">2.0.0...2.0.1</a></p>
+</section>
+</section>
+<section id="id2">
+<h2>2.0.0 - 2026-11-20<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>First release under the name <strong>microcosm</strong> (formerly <strong>metaflow</strong>; the GitHub repository moved from
 <code class="docutils literal notranslate"><span class="pre">tnmquann/metaflow</span></code> to <code class="docutils literal notranslate"><span class="pre">tnmquann/microcosm</span></code>, old links redirect). Requires <strong>Nextflow ≥ 26.04</strong> (strict syntax).</p>
 <section id="breaking-changes">
@@ -202,8 +235,8 @@ Nextflow ≥ 26.04; the custom <code class="docutils literal notranslate"><span 
 <li><p><code class="docutils literal notranslate"><span class="pre">--postprocess_options</span></code> is renamed <code class="docutils literal notranslate"><span class="pre">--readbased_postprocess_options</span></code> and now defaults to <code class="docutils literal notranslate"><span class="pre">--min_coverage</span> <span class="pre">0.05</span></code>.</p></li>
 </ul>
 </section>
-<section id="added">
-<h3>Added<a class="headerlink" href="#added" title="Link to this heading">¶</a></h3>
+<section id="id3">
+<h3>Added<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
 <section id="read-based-analysis-84">
 <h4>Read-based analysis (<a class="reference external" href="https://github.com/tnmquann/microcosm/issues/84">#84</a>)<a class="headerlink" href="#read-based-analysis-84" title="Link to this heading">¶</a></h4>
 <ul class="simple">
@@ -294,8 +327,8 @@ skani database, a GTDB-Tk failure case, two sourmash databases, a read simulatio
 </ul>
 </section>
 </section>
-<section id="changed">
-<h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">¶</a></h3>
+<section id="id4">
+<h3>Changed<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p>Strict-syntax refactor of all local modules and subworkflows (nf-core-style layout, <code class="docutils literal notranslate"><span class="pre">channel.*</span></code> factories, explicit
 closure parameters, helper scripts staged as inputs, topic-based version outputs).</p></li>
@@ -309,8 +342,8 @@ previous sylph tables, add <code class="docutils literal notranslate"><span clas
 <li><p>Copyright: 2026 TON NGOC MINH QUAN.</p></li>
 </ul>
 </section>
-<section id="fixed">
-<h3>Fixed<a class="headerlink" href="#fixed" title="Link to this heading">¶</a></h3>
+<section id="id5">
+<h3>Fixed<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p>Random Bakta crash <code class="docutils literal notranslate"><span class="pre">AttributeError:</span> <span class="pre">'str'</span> <span class="pre">object</span> <span class="pre">has</span> <span class="pre">no</span> <span class="pre">attribute</span> <span class="pre">'decode'</span></code> (upstream bakta#424).</p></li>
 <li><p>Reads were mapped twice per assembly (BWA-MEM2 for contig analysis, <code class="docutils literal notranslate"><span class="pre">--binprepare_mappertool</span></code> for binning) and two
@@ -503,7 +536,7 @@ now named <code class="docutils literal notranslate"><span class="pre">&lt;assem
       </div>
     </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=b21b538c"></script>
+      <script src="../../_static/documentation_options.js?v=4f6b6cca"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

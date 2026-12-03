@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/builder/builder.css?v=443fd417" />
+    <link rel="stylesheet" type="text/css" href="../../_static/builder/builder.css?v=fabb52ac" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=179a9995" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -106,7 +106,11 @@ settings you change are written out; everything else keeps the pipeline default.
   <noscript>The command builder needs JavaScript. Without it, see the <a href="../cookbook/">Cookbook</a> and the
   <a href="../../reference/parameters/">Parameters</a> list.</noscript>
   <p class="mcb-loading">Loading the parameter list…</p>
-</div></section>
+</div><p>The <strong>version</strong> picker (top of &quot;Your run&quot;, and &quot;Where it runs&quot;) sets <code class="docutils literal notranslate"><span class="pre">-r</span></code> in the command, <code class="docutils literal notranslate"><span class="pre">params.yaml</span></code> and config.
+The latest release is chosen for new runs; a command, file or link made for an older release keeps its version, so it
+still runs the same way after a new release. When an older release is chosen, the builder lists what newer releases
+fixed, and leaves out any parameter that release does not have.</p>
+</section>
 
       </article>
       
@@ -142,7 +146,7 @@ settings you change are written out; everything else keeps the pipeline default.
       </div>
     </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=b21b538c"></script>
+      <script src="../../_static/documentation_options.js?v=4f6b6cca"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -154,5 +158,5 @@ settings you change are written out; everything else keeps the pipeline default.
       <script src="../../_static/design-tabs.js?v=f930bc37"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../../_static/shibuya.js?v=cac61aee"></script>
-      <script defer="defer" src="../../_static/builder/builder.js?v=fd3769a5"></script></body>
+      <script defer="defer" src="../../_static/builder/builder.js?v=af782696"></script></body>
 </html>

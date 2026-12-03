@@ -371,6 +371,14 @@ data-aria-dark="Switch to auto color mode">
 <blockquote>
 <div><p><strong>Note:</strong> ANI threshold 0.995 recommended (<a class="reference external" href="https://doi.org/10.1093/bioinformatics/btae047">reference</a>).</p>
 </div></blockquote>
+<blockquote>
+<div><p><strong>Same genomes for sourmash and YACHT.</strong> <code class="docutils literal notranslate"><span class="pre">yacht</span> <span class="pre">train</span></code> keeps one genome per group closer than <code class="docutils literal notranslate"><span class="pre">--ani_thresh</span></code>.
+Build the sourmash gather database (rocksdb or zip) from the genomes kept in the YACHT database (e.g. GTDB
+representatives for both, same <code class="docutils literal notranslate"><span class="pre">ksize</span></code> and <code class="docutils literal notranslate"><span class="pre">scaled</span></code>). With a larger gather database (e.g. all GTDB genomes),
+gather picks genomes YACHT removed; since 2.0.1 microcosm maps them to their YACHT representative at ANI ≥ the
+database's <code class="docutils literal notranslate"><span class="pre">ani_thresh</span></code>, using <code class="docutils literal notranslate"><span class="pre">intermediate_files_dir/signatures/</span></code>, so keep that folder readable from the
+pipeline (see <a class="reference internal" href="../../pipeline/read-based/#yacht-representatives"><span class="std std-ref">YACHT representatives</span></a>).</p>
+</div></blockquote>
 <ul>
 <li><p>After download/train, edit the JSON config in the trained folder to update paths:</p>
 <div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">{</span>
@@ -611,7 +619,7 @@ data-aria-dark="Switch to auto color mode">
       </div>
     </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=b21b538c"></script>
+      <script src="../../_static/documentation_options.js?v=4f6b6cca"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

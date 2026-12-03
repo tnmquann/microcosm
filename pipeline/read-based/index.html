@@ -140,6 +140,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#taxonomic-classification-of-trimmed-reads">Taxonomic classification of trimmed reads</a><ul>
 <li><a class="reference internal" href="#sourmash">sourmash</a></li>
 <li><a class="reference internal" href="#yacht">YACHT</a></li>
+<li><a class="reference internal" href="#yacht-representatives">YACHT representatives</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#antimicrobial-resistance-genes-args-read-based-analysis">Antimicrobial resistance genes (ARGs) read-based analysis</a><ul>
@@ -242,7 +243,7 @@ YACHT is then skipped.</p>
 <section id="yacht">
 <h3>YACHT<a class="headerlink" href="#yacht" title="Link to this heading">¶</a></h3>
 <p><a class="reference external" href="https://github.com/KoslickiLab/YACHT">YACHT</a> is a mathematically rigorous hypothesis test for the presence or absence of organisms in a metagenomic sample, based on average nucleotide identity (ANI).</p>
-<p>Currently, the pipeline does not automatically download the YACHT database. Users must obtain pre-built databases or build their own following the instructions <a class="reference internal" href="../../getting-started/databases/#yacht"><span class="std std-ref">here</span></a>, and provide the <code class="docutils literal notranslate"><span class="pre">--yacht_database</span></code> and <code class="docutils literal notranslate"><span class="pre">--yacht_ksize</span></code> parameters corresponding to the database path and its k-mer length. For this sub-workflow to function, users must ensure the YACHT and sourmash reference databases are identical (same k-mer length and reference genomes).</p>
+<p>Currently, the pipeline does not automatically download the YACHT database. Users must obtain pre-built databases or build their own following the instructions <a class="reference internal" href="../../getting-started/databases/#yacht"><span class="std std-ref">here</span></a>, and provide the <code class="docutils literal notranslate"><span class="pre">--yacht_database</span></code> and <code class="docutils literal notranslate"><span class="pre">--yacht_ksize</span></code> parameters corresponding to the database path and its k-mer length. For this sub-workflow to function, the YACHT and sourmash reference databases must use the same k-mer length and scaled value, and should hold the same genomes: YACHT keeps one genome per group closer than its <code class="docutils literal notranslate"><span class="pre">ani_thresh</span></code>, so build the sourmash gather database from the genomes kept in the YACHT database. If the gather database is larger, see <a class="reference internal" href="#yacht-representatives">YACHT representatives</a>.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Output files</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -253,11 +254,71 @@ YACHT is then skipped.</p>
 <li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">yacht_results/temp_yacht_results/csv/[sample_id]_min_coverage[min_coveragevalue].csv</span></code>: Result from <code class="docutils literal notranslate"><span class="pre">[sample_id]_yacht.xlsx</span></code> split by <code class="docutils literal notranslate"><span class="pre">[min_coveragevalue]</span></code> defined in the <code class="docutils literal notranslate"><span class="pre">--min_coverage_list</span></code> parameter of the YACHT module.</p></li>
 <li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">yacht_results/temp_yacht_results/yacht_mergedresults.{xlsx,csv}</span></code>: Merged YACHT results by <code class="docutils literal notranslate"><span class="pre">[sample_id]</span></code>.</p></li>
 <li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">yacht_results/temp_yacht_results/yacht_merged_processed.csv</span></code>: Merged YACHT results by <code class="docutils literal notranslate"><span class="pre">[sample_id]</span></code> and <code class="docutils literal notranslate"><span class="pre">[min_coveragevalue]</span></code>.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">final_results/merged_sourmash_yacht.{xlsx,csv}</span></code>: Raw merged results from sourmash and YACHT.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">final_results/merged_sourmash_yacht.{xlsx,csv}</span></code>: Raw merged results from sourmash and YACHT, with the audit columns <code class="docutils literal notranslate"><span class="pre">yacht_match</span></code>, <code class="docutils literal notranslate"><span class="pre">yacht_representative</span></code>, <code class="docutils literal notranslate"><span class="pre">yacht_representative_ani</span></code> (see below).</p></li>
 <li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">final_results/merged_sourmash_yacht_removeuncl_mincoverage[coveragevalue].{xlsx,csv}</span></code>: Merged results from sourmash and YACHT, processed with thresholds <code class="docutils literal notranslate"><span class="pre">--remove_unclassified</span> <span class="pre">--min_coverage</span> <span class="pre">0.05</span></code> in the <code class="docutils literal notranslate"><span class="pre">PROCESS_READBASED_RESULTS</span></code> module.</p></li>
 </ul>
 </li>
 </ul>
+</div>
+</details></section>
+<section id="yacht-representatives">
+<h3>YACHT representatives<a class="headerlink" href="#yacht-representatives" title="Link to this heading">¶</a></h3>
+<p>YACHT says which genomes are present; sourmash gather says how much of the reads each genome explains. The two are
+joined by genome name. YACHT trains on a dereplicated copy of its database (one genome per group closer than the
+<code class="docutils literal notranslate"><span class="pre">ani_thresh</span></code> chosen at <code class="docutils literal notranslate"><span class="pre">yacht</span> <span class="pre">train</span></code>), while the gather database is often the full genome set, so gather can pick a
+genome YACHT never saw. Before 2.0.1 such a genome had no YACHT decision, was dropped by <code class="docutils literal notranslate"><span class="pre">--min_coverage</span></code>, and its
+reads were reported as unclassified.</p>
+<p>Since 2.0.1, <code class="docutils literal notranslate"><span class="pre">PROCESS_READBASED_RESULTS</span></code> (and <code class="docutils literal notranslate"><span class="pre">PROCESS_READBASED_RESULTS_SINGLESKETCH</span></code> with <code class="docutils literal notranslate"><span class="pre">--enable_singlesketch</span></code>)
+compares each such genome <span class="math notranslate nohighlight">\(g\)</span> with every genome <span class="math notranslate nohighlight">\(r\)</span> YACHT reported for the same sample, using the FracMinHash sketches
+YACHT keeps in <code class="docutils literal notranslate"><span class="pre">&lt;intermediate_files_dir&gt;/signatures/&lt;md5&gt;.sig</span></code>:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[
+\text{ANI}(g, r) = \max\left(\frac{|G \cap R|}{|G|}, \frac{|G \cap R|}{|R|}\right)^{1/k}
+\]</div>
+</div>
+<p>(max containment ANI, <span class="math notranslate nohighlight">\(k\)</span> = <code class="docutils literal notranslate"><span class="pre">ksize</span></code>). Candidates with <span class="math notranslate nohighlight">\(\text{ANI} \geq\)</span> <code class="docutils literal notranslate"><span class="pre">ani_thresh</span></code> (read from the <code class="docutils literal notranslate"><span class="pre">--yacht_database</span></code>
+JSON, so it is the threshold of your database) are genomes YACHT cannot tell apart from <span class="math notranslate nohighlight">\(g\)</span>. The <strong>representative</strong> is
+the one YACHT called present at the highest <code class="docutils literal notranslate"><span class="pre">min_coverage</span></code> level (ties: highest ANI). Its YACHT decision (<code class="docutils literal notranslate"><span class="pre">p_vals</span></code>,
+confidences, <code class="docutils literal notranslate"><span class="pre">file_name</span></code> = the <code class="docutils literal notranslate"><span class="pre">min_coverage</span></code> levels) is copied onto <span class="math notranslate nohighlight">\(g\)</span>'s row; <span class="math notranslate nohighlight">\(g\)</span> keeps its own name, lineage and
+sourmash abundance, so nothing is counted twice.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Column</p></th>
+<th class="head text-left"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">yacht_match</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">exact</span></code>: same genome in YACHT; <code class="docutils literal notranslate"><span class="pre">representative</span></code>: decision taken from a YACHT genome at ANI ≥ <code class="docutils literal notranslate"><span class="pre">ani_thresh</span></code>; <code class="docutils literal notranslate"><span class="pre">none</span></code>: no YACHT decision (dropped by <code class="docutils literal notranslate"><span class="pre">--min_coverage</span></code>); empty on YACHT-only and unclassified rows</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">yacht_representative</span></code></p></td>
+<td class="text-left"><p>name of the representative YACHT genome</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">yacht_representative_ani</span></code></p></td>
+<td class="text-left"><p>max containment ANI between the two</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The columns are in <code class="docutils literal notranslate"><span class="pre">merged_sourmash_yacht.csv</span></code>, the <code class="docutils literal notranslate"><span class="pre">*_removeuncl*</span></code> tables and (last) the processed CSV. The task log
+has one line per sample with the share of gather weight per class, and a warning when <code class="docutils literal notranslate"><span class="pre">none</span></code> is above 5 %. With a
+gather database equal to the YACHT database every row is <code class="docutils literal notranslate"><span class="pre">exact</span></code> and results do not change.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Changing the ANI threshold (advanced, not recommended)</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The threshold defaults to the database's <code class="docutils literal notranslate"><span class="pre">ani_thresh</span></code>. Below it YACHT can tell the genomes apart, so borrowing its
+decision may add false positives (the YACHT authors use 0.995;
+<a class="reference external" href="https://doi.org/10.1093/bioinformatics/btae047">Koslicki et al. 2024</a>). To override it, pass
+<code class="docutils literal notranslate"><span class="pre">--representative_min_ani</span></code> to the scripts in a custom config (<code class="docutils literal notranslate"><span class="pre">-c</span></code>):</p>
+<div class="highlight-groovy notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">process</span><span class="w"> </span><span class="o">{</span>
+</span><span data-line="2"><span class="w">    </span><span class="nl">withName:</span><span class="w"> </span><span class="s1">'PROCESS_READBASED_RESULTS'</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="n">ext</span><span class="o">.</span><span class="na">py_args_script4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'--remove_unclassified --min_coverage 0.05 --representative_min_ani 0.99'</span><span class="w"> </span><span class="o">}</span>
+</span><span data-line="3"><span class="w">    </span><span class="nl">withName:</span><span class="w"> </span><span class="s1">'PROCESS_READBASED_RESULTS_SINGLESKETCH'</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="n">ext</span><span class="o">.</span><span class="na">py_args</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'--remove_unclassified --representative_min_ani 0.99'</span><span class="w"> </span><span class="o">}</span>
+</span><span data-line="4"><span class="o">}</span>
+</span></pre></div>
+</div>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">--yacht_config</span></code> is set by the pipeline from <code class="docutils literal notranslate"><span class="pre">--yacht_database</span></code> and cannot be given here.</p>
 </div>
 </details></section>
 </section>
@@ -350,7 +411,9 @@ genomes of the sample, as sylph does for its <code class="docutils literal notra
 </table>
 </div>
 <p>The processed CSV always has both columns. <code class="docutils literal notranslate"><span class="pre">--sylph_datatype</span></code> makes the same choice for sylph and also defaults to
-<code class="docutils literal notranslate"><span class="pre">sequence_abundance</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">sequence_abundance</span></code>. The MultiQC report follows both choices: the microcosm, sylph and sylph-tax abundance plots show
+the share of reads (with Unclassified; estimated reads with a counts/percent switch when sylph ran with
+<code class="docutils literal notranslate"><span class="pre">--estimate-read-counts</span></code>) or the share of classified genomes, and name the datatype in the title and axis.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><code class="docutils literal notranslate"><span class="pre">taxonomic_abundance</span></code> / <code class="docutils literal notranslate"><span class="pre">f_taxonomic_at_rank</span></code> is the share of classified genomes only. Unclassified reads have no genome size, so there is no unclassified row/value in this result (empty in the processed CSV, absent from the phyloseq <code class="docutils literal notranslate"><span class="pre">otu_table.csv</span></code>), and values sum to 100% of the classified part. Use <code class="docutils literal notranslate"><span class="pre">sequence_abundance</span></code> / <code class="docutils literal notranslate"><span class="pre">f_weighted_at_rank</span></code> to see the unclassified fraction. <code class="docutils literal notranslate"><span class="pre">f_taxonomic_at_rank</span></code> is a proportion, not a count: the <code class="docutils literal notranslate"><span class="pre">taxonomic_abundance</span></code> phyloseq table is not suitable for count-based differential abundance tools (DESeq2, ANCOM-BC2, ALDEx2); use <code class="docutils literal notranslate"><span class="pre">sequence_abundance</span></code> (k-mer pseudo-counts) for those.</p>
@@ -423,7 +486,7 @@ genomes of the sample, as sylph does for its <code class="docutils literal notra
       </div>
     </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=b21b538c"></script>
+      <script src="../../_static/documentation_options.js?v=4f6b6cca"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

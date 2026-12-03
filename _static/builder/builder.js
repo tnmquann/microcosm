@@ -21,7 +21,33 @@
 
   var P = {};          // name -> {type, default, enum, description, format, group}
   var GROUPS = {};     // group id -> [names]
-  var VERSION = '2.0.0';
+  var VERSION = '2.0.1';
+  // Version picker. A command keeps the release it was built for (-r), so commands, params.yaml files and links made
+  // for an older release keep working after a new one is out. Newest first; schema.version is added if missing.
+  // SINCE: parameter -> first release that has it; a parameter newer than the chosen release is left out of the
+  // output (with a note). FIXES: what a release fixed, shown when an older release is chosen.
+  var RELEASES = ['2.0.1', '2.0.0'];
+  var SINCE = {};
+  var FIXES = {
+    '2.0.1': 'sourmash matches to genomes that YACHT dereplicated away were reported as unclassified; the MultiQC ' +
+      'abundance plots ignored --microcosm_datatype / --sylph_datatype; --enable_singlesketch with ' +
+      '--readbased_postprocess failed in the all-sample step'
+  };
+  function verParts(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
+  function cmpVer(a, b) {
+    var x = verParts(a), y = verParts(b);
+    for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); }
+    return 0;
+  }
+  function isRelease(v) { return /^\d+(\.\d+)*$/.test(String(v || '')); }
+  function rev() { return S.nf.revision || VERSION; }
+  // parameter available in the chosen release (dev and unknown tags: everything)
+  function supported(name) { return !SINCE[name] || !isRelease(rev()) || cmpVer(rev(), SINCE[name]) >= 0; }
+  function missedFixes() {
+    if (!isRelease(rev())) return [];
+    return RELEASES.filter(function (r) { return cmpVer(r, rev()) > 0 && FIXES[r]; })
+      .map(function (r) { return r + ': ' + FIXES[r]; });
+  }
   var HIDDEN = ['pipeline_root', 'help', 'help_full', 'show_hidden', 'config_profile_name',
     'config_profile_description', 'cleanup_patterns'];
 
@@ -1157,13 +1183,32 @@
       nfText('workDir', 'Work folder (optional)', '/scratch/me/work', 'Intermediate files; put it on fast scratch space, not in backed-up storage.'),
       toggle('Resume', 'Reuse the finished tasks of an earlier run in the same folder.', nf.resume, function (v) { nf.resume = v; }, { param: '-resume' }),
       toggle('Run in the background', 'Return the prompt at once; follow progress in .nextflow.log.', nf.bg, function (v) { nf.bg = v; }, { param: '-bg' }),
-      nfText('revision', 'Pipeline version', VERSION, 'A release tag, or dev for the latest code.')
+      versionField()
     ]));
     out.push(section('Report', [
       paramToggle('skip_multiqc', 'Make one summary report for the whole run?', 'An HTML page with every step, sample and tool version. Uses MultiQC.', true),
       textInput('email', { label: 'Email when done (optional)', placeholder: 'me@example.org', mono: false, help: 'Needs a working mail setup on the machine running Nextflow.' })
     ]));
     return out;
+  }
+  function versionField(compact) {
+    var cur = rev();
+    var list = RELEASES.slice();
+    if (list.indexOf(cur) < 0 && cur !== 'dev') list.push(cur);  // a tag from a saved link
+    var select = h('select', {
+      class: 'mcb-select' + (compact ? ' is-compact' : ''), id: compact ? 'nf-revision-head' : 'nf-revision',
+      'aria-label': 'microcosm version',
+      onchange: function (e) { S.nf.revision = e.target.value; commit(true); }
+    }, list.map(function (v) {
+      return h('option', { value: v, selected: v === cur ? true : null }, v + (v === RELEASES[0] ? ' (latest)' : ''));
+    }).concat([h('option', { value: 'dev', selected: cur === 'dev' ? true : null }, 'dev (unreleased)')]));
+    if (compact) return h('label', { class: 'mcb-version' }, h('span', null, 'microcosm'), select);
+    var fixes = missedFixes();
+    var help = 'The command runs this release (-r). Commands and links made for an older release keep working.' +
+      (fixes.length ? ' Fixed in newer releases: ' + fixes.join(' · ') + '.' : '');
+    var f = field({ label: 'Pipeline version', help: help }, select);
+    f.querySelector('.mcb-label').appendChild(h('span', { class: 'mcb-flag' }, '-r'));
+    return f;
   }
   function nfText(key, label, placeholder, help) {
     var input = h('input', {
@@ -1246,6 +1291,9 @@
     function err(step, msg) { list.push({ level: 'error', step: step, msg: msg }); }
     function warn(step, msg) { list.push({ level: 'warn', step: step, msg: msg }); }
     if (!S.route) { err('route', 'choose what the run should do'); return list; }
+    Object.keys(S.p).forEach(function (n) {
+      if (!supported(n)) warn('run', '--' + n + ' needs microcosm ' + SINCE[n] + ' or later; it is left out for ' + rev());
+    });
     if (genomes()) {
       if (!filled('genome_input')) err('input', 'give the genome samplesheet');
     } else {
@@ -1331,6 +1379,7 @@
       names.forEach(function (n) {
         if (seen[n] || !Object.prototype.hasOwnProperty.call(S.p, n)) return;
         seen[n] = true;
+        if (!supported(n)) return;  // not in the chosen release: left out (see problems())
         out.push([n, S.p[n]]);
       });
     });
@@ -1365,7 +1414,7 @@
     return 'export ' + v + '=' + shq(nf.cacheDir);
   }
   function baseLines(withExecutor) {
-    var nf = S.nf, lines = ['nextflow run ' + PIPELINE + ' -r ' + shq(nf.revision || VERSION), '-profile ' + nf.profile];
+    var nf = S.nf, lines = ['nextflow run ' + PIPELINE + ' -r ' + shq(rev()), '-profile ' + nf.profile];
     if (nf.workDir) lines.push('-work-dir ' + shq(nf.workDir));
     if (withExecutor && nf.executor !== 'local') {
       lines.push('-process.executor ' + nf.executor);
@@ -1383,13 +1432,13 @@
     var params = collect();
     var env = cacheEnv();
     var cmd = joinCmd(baseLines(true).concat(params.map(function (p) { return cliParam(p[0], p[1]); })));
-    var yamlFile = ['# microcosm ' + VERSION + ' parameters (made with the command builder)']
+    var yamlFile = ['# microcosm ' + rev() + ' parameters (made with the command builder)']
       .concat(params.map(function (p) { return p[0] + ': ' + yamlValue(p[0], p[1]); })).join('\n') + '\n';
     var yamlCmd = joinCmd(baseLines(true).concat(['-params-file params.yaml']));
     // Parameters stay in params.yaml: the pipeline config reads some of them (outdir, save_*, max_*) while it is
     // parsed, before a -c file is merged, so a params block in microcosm.config would be partly ignored.
-    var cfg = ['// microcosm ' + VERSION + ' compute settings (made with the command builder)',
-      '// nextflow run ' + PIPELINE + ' -r ' + (S.nf.revision || VERSION) + ' -profile ' + S.nf.profile + ' -params-file params.yaml -c microcosm.config'];
+    var cfg = ['// microcosm ' + rev() + ' compute settings (made with the command builder)',
+      '// nextflow run ' + PIPELINE + ' -r ' + rev() + ' -profile ' + S.nf.profile + ' -params-file params.yaml -c microcosm.config'];
     var nf = S.nf;
     var infra = nf.executor !== 'local' || (nf.cacheDir && nf.profile !== 'docker');
     if (!infra) cfg.push('', '// Nothing to set yet: choose a cluster or an image cache folder in "Where it runs".', '// Keep this file for your own process settings (e.g. withName selectors).');
@@ -1553,7 +1602,7 @@
     els.panel = h('div', { class: 'mcb-panel', role: 'tabpanel', id: 'mcb-panel' });
     els.share = h('button', { type: 'button', class: 'mcb-linkbtn', onclick: shareLink }, 'Copy a link to these settings');
     els.out.appendChild(h('div', { class: 'mcb-out-inner' },
-      h('div', { class: 'mcb-out-head' }, h('h2', { class: 'mcb-out-title' }, 'Your run'), els.status),
+      h('div', { class: 'mcb-out-head' }, h('h2', { class: 'mcb-out-title' }, 'Your run'), els.version = h('span', { class: 'mcb-version-slot' }), els.status),
       tabs, els.panel,
       h('div', { class: 'mcb-out-foot' }, els.share, h('span', { class: 'mcb-sep', 'aria-hidden': 'true' }, '·'),
         h('button', { type: 'button', class: 'mcb-linkbtn', onclick: resetAll }, 'Start over'))));
@@ -1582,6 +1631,11 @@
 
   function refresh() {
     renderRail();
+    if (els.version && els.version.dataset.rev !== rev()) {  // header version picker, rebuilt only when it changes
+      els.version.innerHTML = '';
+      els.version.appendChild(versionField(true));
+      els.version.dataset.rev = rev();
+    }
     var slot = els.stage.querySelector('.mcb-reqs-slot');
     if (slot) { slot.innerHTML = ''; append(slot, S.step === 'done' ? null : renderRequirements(S.step)); }
     var o = outputs();
@@ -1677,6 +1731,8 @@
 
   fetch(SCHEMA_URL).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (schema) {
     VERSION = schema.version || VERSION;
+    if (isRelease(VERSION) && RELEASES.indexOf(VERSION) < 0) { RELEASES.unshift(VERSION); RELEASES.sort(function (a, b) { return cmpVer(b, a); }); }
+    VERSION = RELEASES[0];
     schema.groups.forEach(function (g) {
       GROUPS[g.id] = Object.keys(g.params);
       Object.keys(g.params).forEach(function (n) { P[n] = Object.assign({ group: g.id }, g.params[n]); });

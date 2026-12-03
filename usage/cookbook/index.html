@@ -254,7 +254,7 @@ For comprehensive bacterial and archaeal analysis, we recommend using the <stron
 <section id="read-based-profiling-with-sylph">
 <h2>Read-based profiling with sylph<a class="headerlink" href="#read-based-profiling-with-sylph" title="Link to this heading">¶</a></h2>
 <p>sylph can replace or complement sourmash + YACHT (<code class="docutils literal notranslate"><span class="pre">--readbased_taxotools</span> <span class="pre">sylph</span></code> or <code class="docutils literal notranslate"><span class="pre">microcosm,sylph</span></code>):</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">nextflow<span class="w"> </span>run<span class="w"> </span>tnmquann/microcosm<span class="w"> </span>-r<span class="w"> </span><span class="m">2</span>.0.0<span class="w"> </span>-profile<span class="w"> </span>singularity<span class="w"> </span><span class="se">\</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">nextflow<span class="w"> </span>run<span class="w"> </span>tnmquann/microcosm<span class="w"> </span>-r<span class="w"> </span><span class="m">2</span>.0.1<span class="w"> </span>-profile<span class="w"> </span>singularity<span class="w"> </span><span class="se">\</span>
 </span><span data-line="2"><span class="w">    </span>--input<span class="w"> </span>samples.csv<span class="w"> </span>--outdir<span class="w"> </span>results_sylph<span class="w"> </span>--enable_readbase<span class="w"> </span><span class="se">\</span>
 </span><span data-line="3"><span class="w">    </span>--readbased_taxotools<span class="w"> </span>sylph<span class="w"> </span><span class="se">\</span>
 </span><span data-line="4"><span class="w">    </span>--sylph_database<span class="w"> </span>/path/to/gtdb-r226-c200-dbv2.syl2db<span class="w"> </span><span class="se">\</span>
@@ -270,7 +270,7 @@ For comprehensive bacterial and archaeal analysis, we recommend using the <stron
 </section>
 <section id="read-based-post-processing-phyloseq-taxburst">
 <h2>Read-based post-processing (phyloseq, taxburst)<a class="headerlink" href="#read-based-post-processing-phyloseq-taxburst" title="Link to this heading">¶</a></h2>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">nextflow<span class="w"> </span>run<span class="w"> </span>tnmquann/microcosm<span class="w"> </span>-r<span class="w"> </span><span class="m">2</span>.0.0<span class="w"> </span>-profile<span class="w"> </span>singularity<span class="w"> </span><span class="se">\</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">nextflow<span class="w"> </span>run<span class="w"> </span>tnmquann/microcosm<span class="w"> </span>-r<span class="w"> </span><span class="m">2</span>.0.1<span class="w"> </span>-profile<span class="w"> </span>singularity<span class="w"> </span><span class="se">\</span>
 </span><span data-line="2"><span class="w">    </span>--input<span class="w"> </span>samples.csv<span class="w"> </span>--outdir<span class="w"> </span>project_A<span class="w"> </span>--enable_readbase<span class="w"> </span><span class="se">\</span>
 </span><span data-line="3"><span class="w">    </span>--sourmash_database<span class="w"> </span>/path/to/db.rocksdb<span class="w"> </span>--yacht_database<span class="w"> </span>/path/to/yacht.json<span class="w"> </span><span class="se">\</span>
 </span><span data-line="4"><span class="w">    </span>--readbased_postprocess<span class="w"> </span>all<span class="w"> </span><span class="se">\</span>
@@ -332,7 +332,7 @@ To classify bins with GTDB-Tk instead of sourmash, add <code class="docutils lit
 <h2>Bacterial genome analysis<a class="headerlink" href="#bacterial-genome-analysis" title="Link to this heading">¶</a></h2>
 <section id="from-your-own-genome-fasta-files">
 <h3>From your own genome FASTA files<a class="headerlink" href="#from-your-own-genome-fasta-files" title="Link to this heading">¶</a></h3>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">nextflow<span class="w"> </span>run<span class="w"> </span>tnmquann/microcosm<span class="w"> </span>-r<span class="w"> </span><span class="m">2</span>.0.0<span class="w"> </span>-profile<span class="w"> </span>singularity<span class="w"> </span><span class="se">\</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">nextflow<span class="w"> </span>run<span class="w"> </span>tnmquann/microcosm<span class="w"> </span>-r<span class="w"> </span><span class="m">2</span>.0.1<span class="w"> </span>-profile<span class="w"> </span>singularity<span class="w"> </span><span class="se">\</span>
 </span><span data-line="2"><span class="w">    </span>--genome_input<span class="w"> </span>genomes.csv<span class="w"> </span>--outdir<span class="w"> </span>results_genomes<span class="w"> </span><span class="se">\</span>
 </span><span data-line="3"><span class="w">    </span>--sourmash_database<span class="w"> </span>/path/to/gtdb-rs226-k51.rocksdb<span class="w"> </span>--sourmash_ksize<span class="w"> </span><span class="m">51</span><span class="w"> </span><span class="se">\</span>
 </span><span data-line="4"><span class="w">    </span>--sourmash_taxonomy_csv<span class="w"> </span>/path/to/gtdb-rs226.lineages.csv
@@ -444,7 +444,7 @@ To classify bins with GTDB-Tk instead of sourmash, add <code class="docutils lit
       </div>
     </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=b21b538c"></script>
+      <script src="../../_static/documentation_options.js?v=4f6b6cca"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
