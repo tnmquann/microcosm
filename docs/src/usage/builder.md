@@ -17,3 +17,9 @@ settings you change are written out; everything else keeps the pipeline default.
   <p class="mcb-loading">Loading the parameter list…</p>
 </div>
 ```
+
+The **version** picker (top of "Your run", and "Where it runs") sets `-r` in the command, `params.yaml` and config.
+The latest release is chosen for new runs; a command, file or link made for an older release keeps its version, so it
+still runs the same way after a new release. When an older release is chosen, the builder lists what newer releases
+fixed, and leaves out any parameter that release does not have.
+

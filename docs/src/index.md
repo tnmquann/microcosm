@@ -21,15 +21,17 @@ myst:
     <a class="mc-btn" href="https://github.com/tnmquann/microcosm">GitHub</a>
   </div>
   <div class="mc-badges">
-    <span class="mc-badge">v2.0.0</span><span class="mc-badge">Nextflow ≥ 26.04</span>
+    <span class="mc-badge">v2.0.1</span><span class="mc-badge">Nextflow ≥ 26.04</span>
     <span class="mc-badge">Singularity · Apptainer · Docker · Conda</span><span class="mc-badge">MIT license</span>
   </div>
 </div>
 ```
 
 :::{note}
-**microcosm 2.0.0** is the first release under the new name (formerly *metaflow*). It adds sylph profiling,
-read-based post-processing, a full bacterial typing and AMR layer, GTDB-Tk and one MultiQC report.
+**microcosm 2.0.1** (patch of 2.0.0, the first release under the new name, formerly *metaflow*): sourmash matches to
+genomes that YACHT dereplicated away now get their YACHT representative instead of becoming "unclassified", and the
+MultiQC abundance plots follow `--microcosm_datatype` / `--sylph_datatype` ([changelog](about/changelog.md)).
+2.0.0 added sylph profiling, read-based post-processing, a full bacterial typing and AMR layer, GTDB-Tk and one MultiQC report.
 Coming from 1.x? Read [Upgrading from metaflow 1.x](reference/troubleshooting.md#upgrading-from-metaflow-1x).
 :::
 
@@ -146,7 +148,7 @@ FAQ, common errors, upgrading from 1.x.
 ## Quick taste
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
     --input samples.csv --outdir project_A --enable_readbase \
     --sourmash_database /db/gtdb-rs226-reps.k31.rocksdb --sourmash_taxonomy_csv /db/gtdb-rs226.lineages.csv \
     --yacht_database /db/yacht_k31.json --enable_rgi_bwt --readbased_postprocess all

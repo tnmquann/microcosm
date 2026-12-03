@@ -5,8 +5,8 @@ import os
 # -- Project information
 project = "microcosm"
 copyright = "2026, Minh-Quan Ton-Ngoc, Si-Nguyen Mai"
-version = "2.0.0"
-release = "2.0.0"
+version = "2.0.1"
+release = "2.0.1"
 html_context = {"doc_author": "Minh-Quan Ton-Ngoc, Si-Nguyen Mai"}
 
 # -- General configuration
@@ -101,7 +101,7 @@ def write_parameters(app):
         "",
         "Every parameter of microcosm, generated from `nextflow_schema.json` (the same file Nextflow validates your",
         "run against). Give them on the command line (`--name value`) or in a `-params-file`.",
-        "Run `nextflow run tnmquann/microcosm -r 2.0.0 --help` for the same list in the terminal.",
+        "Run `nextflow run tnmquann/microcosm -r 2.0.1 --help` for the same list in the terminal.",
         "",
         ":::{tip}",
         "Use the search box (top right) or your browser search to find a parameter. Booleans can be given as",

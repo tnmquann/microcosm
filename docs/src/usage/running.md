@@ -5,7 +5,7 @@
 For read-based sub-workflow, the typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.0 \
+nextflow run tnmquann/microcosm -r 2.0.1 \
     -profile conda \
     --input /path/to/your/samples.csv \
     --input_format csv \
@@ -20,7 +20,7 @@ nextflow run tnmquann/microcosm -r 2.0.0 \
 For assembly-based sub-workflow (the default when `--enable_readbase` is not given), the typical command is:
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.0 \
+nextflow run tnmquann/microcosm -r 2.0.1 \
     -profile conda \
     --input /path/to/your/samples.csv \
     --input_format csv \
@@ -78,7 +78,7 @@ nextflow pull tnmquann/microcosm
 
 Specify the pipeline version with `-r` to ensure reproducibility:
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.0
+nextflow run tnmquann/microcosm -r 2.0.1
 ```
 Find available versions on the [releases page](https://github.com/tnmquann/microcosm/releases).
 

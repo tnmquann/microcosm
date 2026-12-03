@@ -67,7 +67,7 @@ For comprehensive bacterial and archaeal analysis, we recommend using the **GTDB
 sylph can replace or complement sourmash + YACHT (`--readbased_taxotools sylph` or `microcosm,sylph`):
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
     --input samples.csv --outdir results_sylph --enable_readbase \
     --readbased_taxotools sylph \
     --sylph_database /path/to/gtdb-r226-c200-dbv2.syl2db \
@@ -83,7 +83,7 @@ nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
 ## Read-based post-processing (phyloseq, taxburst)
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
     --input samples.csv --outdir project_A --enable_readbase \
     --sourmash_database /path/to/db.rocksdb --yacht_database /path/to/yacht.json \
     --readbased_postprocess all \
@@ -150,7 +150,7 @@ To classify bins with GTDB-Tk instead of sourmash, add `--bin_classifier gtdbtk 
 ### From your own genome FASTA files
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
     --genome_input genomes.csv --outdir results_genomes \
     --sourmash_database /path/to/gtdb-rs226-k51.rocksdb --sourmash_ksize 51 \
     --sourmash_taxonomy_csv /path/to/gtdb-rs226.lineages.csv

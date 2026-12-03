@@ -37,7 +37,7 @@ Currently, the pipeline does not automatically download the sourmash database. U
 ### YACHT
 [YACHT](https://github.com/KoslickiLab/YACHT) is a mathematically rigorous hypothesis test for the presence or absence of organisms in a metagenomic sample, based on average nucleotide identity (ANI).
 
-Currently, the pipeline does not automatically download the YACHT database. Users must obtain pre-built databases or build their own following the instructions [here](../getting-started/databases.md#yacht), and provide the `--yacht_database` and `--yacht_ksize` parameters corresponding to the database path and its k-mer length. For this sub-workflow to function, users must ensure the YACHT and sourmash reference databases are identical (same k-mer length and reference genomes).
+Currently, the pipeline does not automatically download the YACHT database. Users must obtain pre-built databases or build their own following the instructions [here](../getting-started/databases.md#yacht), and provide the `--yacht_database` and `--yacht_ksize` parameters corresponding to the database path and its k-mer length. For this sub-workflow to function, the YACHT and sourmash reference databases must use the same k-mer length and scaled value, and should hold the same genomes: YACHT keeps one genome per group closer than its `ani_thresh`, so build the sourmash gather database from the genomes kept in the YACHT database. If the gather database is larger, see [YACHT representatives](#yacht-representatives).
 
 :::{dropdown} Output files
 - `Readbased_Analsysis/Sourmash_YACHT/`
@@ -45,8 +45,54 @@ Currently, the pipeline does not automatically download the YACHT database. User
   - `yacht_results/temp_yacht_results/csv/[sample_id]_min_coverage[min_coveragevalue].csv`: Result from `[sample_id]_yacht.xlsx` split by `[min_coveragevalue]` defined in the `--min_coverage_list` parameter of the YACHT module.
   - `yacht_results/temp_yacht_results/yacht_mergedresults.{xlsx,csv}`: Merged YACHT results by `[sample_id]`.
   - `yacht_results/temp_yacht_results/yacht_merged_processed.csv`: Merged YACHT results by `[sample_id]` and `[min_coveragevalue]`.
-  - `final_results/merged_sourmash_yacht.{xlsx,csv}`: Raw merged results from sourmash and YACHT.
+  - `final_results/merged_sourmash_yacht.{xlsx,csv}`: Raw merged results from sourmash and YACHT, with the audit columns `yacht_match`, `yacht_representative`, `yacht_representative_ani` (see below).
   - `final_results/merged_sourmash_yacht_removeuncl_mincoverage[coveragevalue].{xlsx,csv}`: Merged results from sourmash and YACHT, processed with thresholds `--remove_unclassified --min_coverage 0.05` in the `PROCESS_READBASED_RESULTS` module.
+:::
+
+### YACHT representatives
+
+YACHT says which genomes are present; sourmash gather says how much of the reads each genome explains. The two are
+joined by genome name. YACHT trains on a dereplicated copy of its database (one genome per group closer than the
+`ani_thresh` chosen at `yacht train`), while the gather database is often the full genome set, so gather can pick a
+genome YACHT never saw. Before 2.0.1 such a genome had no YACHT decision, was dropped by `--min_coverage`, and its
+reads were reported as unclassified.
+
+Since 2.0.1, `PROCESS_READBASED_RESULTS` (and `PROCESS_READBASED_RESULTS_SINGLESKETCH` with `--enable_singlesketch`)
+compares each such genome $g$ with every genome $r$ YACHT reported for the same sample, using the FracMinHash sketches
+YACHT keeps in `<intermediate_files_dir>/signatures/<md5>.sig`:
+
+$$
+\text{ANI}(g, r) = \max\left(\frac{|G \cap R|}{|G|}, \frac{|G \cap R|}{|R|}\right)^{1/k}
+$$
+
+(max containment ANI, $k$ = `ksize`). Candidates with $\text{ANI} \geq$ `ani_thresh` (read from the `--yacht_database`
+JSON, so it is the threshold of your database) are genomes YACHT cannot tell apart from $g$. The **representative** is
+the one YACHT called present at the highest `min_coverage` level (ties: highest ANI). Its YACHT decision (`p_vals`,
+confidences, `file_name` = the `min_coverage` levels) is copied onto $g$'s row; $g$ keeps its own name, lineage and
+sourmash abundance, so nothing is counted twice.
+
+| Column | Meaning |
+|:---|:---|
+| `yacht_match` | `exact`: same genome in YACHT; `representative`: decision taken from a YACHT genome at ANI ≥ `ani_thresh`; `none`: no YACHT decision (dropped by `--min_coverage`); empty on YACHT-only and unclassified rows |
+| `yacht_representative` | name of the representative YACHT genome |
+| `yacht_representative_ani` | max containment ANI between the two |
+
+The columns are in `merged_sourmash_yacht.csv`, the `*_removeuncl*` tables and (last) the processed CSV. The task log
+has one line per sample with the share of gather weight per class, and a warning when `none` is above 5 %. With a
+gather database equal to the YACHT database every row is `exact` and results do not change.
+
+:::{dropdown} Changing the ANI threshold (advanced, not recommended)
+The threshold defaults to the database's `ani_thresh`. Below it YACHT can tell the genomes apart, so borrowing its
+decision may add false positives (the YACHT authors use 0.995;
+[Koslicki et al. 2024](https://doi.org/10.1093/bioinformatics/btae047)). To override it, pass
+`--representative_min_ani` to the scripts in a custom config (`-c`):
+```groovy
+process {
+    withName: 'PROCESS_READBASED_RESULTS' { ext.py_args_script4 = '--remove_unclassified --min_coverage 0.05 --representative_min_ani 0.99' }
+    withName: 'PROCESS_READBASED_RESULTS_SINGLESKETCH' { ext.py_args = '--remove_unclassified --representative_min_ani 0.99' }
+}
+```
+`--yacht_config` is set by the pipeline from `--yacht_database` and cannot be given here.
 :::
 
 ## Antimicrobial resistance genes (ARGs) read-based analysis
@@ -106,7 +152,9 @@ $$
 | `taxonomic_abundance` | `f_taxonomic_at_rank`, share of classified genomes; no `unclassified` row | composition plots, diversity, comparison with sylph |
 
 The processed CSV always has both columns. `--sylph_datatype` makes the same choice for sylph and also defaults to
-`sequence_abundance`.
+`sequence_abundance`. The MultiQC report follows both choices: the microcosm, sylph and sylph-tax abundance plots show
+the share of reads (with Unclassified; estimated reads with a counts/percent switch when sylph ran with
+`--estimate-read-counts`) or the share of classified genomes, and name the datatype in the title and axis.
 
 :::{note}
 `taxonomic_abundance` / `f_taxonomic_at_rank` is the share of classified genomes only. Unclassified reads have no genome size, so there is no unclassified row/value in this result (empty in the processed CSV, absent from the phyloseq `otu_table.csv`), and values sum to 100% of the classified part. Use `sequence_abundance` / `f_weighted_at_rank` to see the unclassified fraction. `f_taxonomic_at_rank` is a proportion, not a count: the `taxonomic_abundance` phyloseq table is not suitable for count-based differential abundance tools (DESeq2, ANCOM-BC2, ALDEx2); use `sequence_abundance` (k-mer pseudo-counts) for those.

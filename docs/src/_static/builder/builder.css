@@ -282,6 +282,9 @@ html.dark .mcb-btn.is-primary { color: #08130d; }
 }
 .mcb-out-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .yue .mcb-out-title, .mcb-out-title { margin: 0; padding: 0; border: 0; font-family: var(--sy-f-heading); font-size: 1.1rem; font-weight: 700; }
+.mcb-version-slot { margin-right: auto; }
+.mcb-version { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; color: var(--sy-c-light); }
+.mcb-select.is-compact { width: auto; padding: 2px 26px 2px 8px; font-size: 0.78rem; min-height: 0; font-family: var(--b-mono); }
 .mcb-status { font-size: 0.78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--b-sunk); color: var(--sy-c-light); }
 .mcb-status.is-ok { background: var(--b-accent-soft); color: var(--b-accent-strong); }
 .mcb-status.is-error { background: var(--b-error-soft); color: var(--b-error); }

@@ -7,7 +7,7 @@ From nothing to your first report in six steps. Each step links to the page with
 - [Nextflow](https://www.nextflow.io/docs/latest/install.html) **≥ 26.04** (needs Java 17 or later): `curl -s https://get.nextflow.io | bash`
 - One way to get the tools: **Singularity/Apptainer** or **Docker** (recommended, `-profile singularity`, `-profile apptainer`, `-profile docker`), or **Conda/Mamba** (`-profile conda`).
 
-Check: `nextflow -version` and `nextflow run tnmquann/microcosm -r 2.0.0 --help`.
+Check: `nextflow -version` and `nextflow run tnmquann/microcosm -r 2.0.1 --help`.
 
 Details: [Installation](installation.md).
 
@@ -48,7 +48,7 @@ or a folder of paired FASTQ files (`--input reads/ --input_format directory`), o
 ## 5. Run
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
     --input samples.csv --outdir results \
     --enable_readbase \
     --sourmash_database /db/gtdb-rs226-reps.k31.rocksdb \

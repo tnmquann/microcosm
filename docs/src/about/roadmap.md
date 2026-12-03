@@ -10,6 +10,12 @@
 
 ## Development Roadmap
 
+### Done in 2.0.1
+
+- sourmash gather matches to genomes removed by YACHT's ANI dereplication keep a YACHT decision through their
+  representative (`yacht_match`, `yacht_representative`, `yacht_representative_ani`).
+- MultiQC abundance plots follow `--microcosm_datatype` and `--sylph_datatype`; sylph-tax plot per rank.
+
 ### Done in 2.0.0
 
 - **Export to [`phyloseq`](https://joey711.github.io/phyloseq/) format** (`--readbased_postprocess phyloseq`), also for sylph profiles.
