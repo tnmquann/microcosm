@@ -1,6 +1,12 @@
 import argparse
 import os
+import sys
+
 import pandas as pd
+
+# yacht_representative.py is staged next to this script (Nextflow task dir) or lives beside it in bin/
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from yacht_representative import AUDIT_COLUMNS, configure_logging, merge_with_representatives  # noqa: E402
 
 # --- Functions ---
 
@@ -40,70 +46,65 @@ def process_and_save(df, output_basename, output_dir, final_cols):
 
 # --- Main Script ---
 
-# Set up argument parser
-parser = argparse.ArgumentParser(description='Merge Sourmash and Yacht results.')
-parser.add_argument('-d1', '--directory', type=str, help='Output directory for the merged files', required=True)
-parser.add_argument('-d2', '--sourmash_dir', type=str, help='Directory where Sourmash CSV files are stored', required=True)
-parser.add_argument('-d3', '--yacht_dir', type=str, help='Directory where Yacht CSV files are stored', required=True)
-parser.add_argument('--remove_unclassified', action='store_true', help='Remove unclassified rows and normalize abundance.')
-parser.add_argument('--min_coverage', type=float, help='Filter by a specific min_coverage value, remove unclassified, and normalize.')
-
-# Parse arguments
-args = parser.parse_args()
-
-# Use the specified directory paths
-directory = args.directory
-sourmash_directory = args.sourmash_dir
-yacht_directory = args.yacht_dir
-
-# Load the CSV files
-try:
-    sourmash_csv = pd.read_csv(os.path.join(sourmash_directory, 'sourmash_mergedresults.csv'))
-    yacht_csv = pd.read_csv(os.path.join(yacht_directory, 'yacht_merged_processed.csv'))
-except FileNotFoundError as e:
-    print(f"Error: Could not find input file. {e}")
-    exit(1)
-
-# Rename the 'name' column in sourmash_csv to 'organism_name' for merging
-if 'name' in sourmash_csv.columns:
-    sourmash_csv = sourmash_csv.rename(columns={'name': 'organism_name'})
-
-# Merge the dataframes based on 'organism_name' and 'WGS_ID'
-merged = pd.merge(sourmash_csv, yacht_csv, on=['organism_name', 'WGS_ID'], how='outer')
-
-# Save the initial merged dataframe
-merged.to_csv(os.path.join(directory, 'merged_sourmash_yacht.csv'), index=False)
-merged.to_excel(os.path.join(directory, 'merged_sourmash_yacht.xlsx'), index=False)
-print(f"Saved initial merged file to {os.path.join(directory, 'merged_sourmash_yacht.csv')}")
-
-
-# Define the final columns to keep for the processed files
+# Final columns of the YACHT-filtered outputs. relative_abundance is the gather row's own sourmash
+# share (process_sourmash_results.py), never a value copied from a YACHT representative, so a row kept
+# through a representative adds only its own reads: nothing is counted twice when it is renormalised.
 FINAL_COLS = [
     'organism_name', 'WGS_ID', 'relative_abundance', 'p_vals',
-    'actual_confidence_with_coverage', 'alt_confidence_mut_rate_with_coverage', 'file_name'
-]
+    'actual_confidence_with_coverage', 'alt_confidence_mut_rate_with_coverage', 'file_name',
+] + AUDIT_COLUMNS
 
-# Process the logic for the additional options
-# The --min_coverage option is more specific and includes the filtering of --remove_unclassified
-if args.min_coverage is not None:
-    print(f"Processing with --min_coverage {args.min_coverage}...")
-    # (1) Remove rows where 'relative_abundance' or 'file_name' are empty
-    filtered_df = merged.dropna(subset=['relative_abundance', 'file_name']).copy()
 
-    # (2) Keep only rows containing the specified min_coverage string
-    coverage_str = f"min_coverage{args.min_coverage}"
-    # Ensure 'file_name' column is string type to use .str methods
-    filtered_df = filtered_df[filtered_df['file_name'].astype(str).str.contains(coverage_str, na=False)]
+def main(argv=None):
+    parser = argparse.ArgumentParser(description='Merge Sourmash and Yacht results.')
+    parser.add_argument('-d1', '--directory', type=str, help='Output directory for the merged files', required=True)
+    parser.add_argument('-d2', '--sourmash_dir', type=str, help='Directory where Sourmash CSV files are stored', required=True)
+    parser.add_argument('-d3', '--yacht_dir', type=str, help='Directory where Yacht CSV files are stored', required=True)
+    parser.add_argument('--remove_unclassified', action='store_true', help='Remove unclassified rows and normalize abundance.')
+    parser.add_argument('--min_coverage', type=float, help='Filter by a specific min_coverage value, remove unclassified, and normalize.')
+    parser.add_argument('--representative_min_ani', type=float, default=None,
+                        help='Minimum max-containment ANI between a gather genome and its YACHT representative '
+                             '(default: ani_thresh of the YACHT config)')
+    parser.add_argument('--yacht_config', type=str, default=None,
+                        help='YACHT database *_config.json. Gather matches whose genome YACHT dereplicated away are mapped '
+                             'to the closest YACHT genome of the same sample (max containment ANI >= ani_thresh).')
+    args = parser.parse_args(argv)
+    configure_logging()
 
-    # (3 & 4) Normalize and save
-    output_basename = f"merged_sourmash_yacht_removeuncl_mincoverage{args.min_coverage}"
-    process_and_save(filtered_df, output_basename, directory, FINAL_COLS)
+    directory = args.directory
+    try:
+        sourmash_csv = pd.read_csv(os.path.join(args.sourmash_dir, 'sourmash_mergedresults.csv'))
+        yacht_csv = pd.read_csv(os.path.join(args.yacht_dir, 'yacht_merged_processed.csv'))
+    except FileNotFoundError as e:
+        print(f"Error: Could not find input file. {e}")
+        return 1
 
-elif args.remove_unclassified:
-    print("Processing with --remove_unclassified...")
-    # (1) Remove rows where 'relative_abundance' or 'file_name' are empty
-    filtered_df = merged.dropna(subset=['relative_abundance', 'file_name']).copy()
+    # Merge on 'organism_name' + 'WGS_ID', then map unmatched gather genomes to their YACHT representative
+    merged = merge_with_representatives(sourmash_csv, yacht_csv, args.yacht_config, args.representative_min_ani)
 
-    # (2 & 3 & 4) Normalize, select columns, and save
-    output_basename = "merged_sourmash_yacht_removeuncl"
-    process_and_save(filtered_df, output_basename, directory, FINAL_COLS)
+    merged.to_csv(os.path.join(directory, 'merged_sourmash_yacht.csv'), index=False)
+    merged.to_excel(os.path.join(directory, 'merged_sourmash_yacht.xlsx'), index=False)
+    print(f"Saved initial merged file to {os.path.join(directory, 'merged_sourmash_yacht.csv')}")
+
+    # The --min_coverage option is more specific and includes the filtering of --remove_unclassified
+    if args.min_coverage is not None:
+        print(f"Processing with --min_coverage {args.min_coverage}...")
+        # (1) Remove rows where 'relative_abundance' or 'file_name' are empty
+        filtered_df = merged.dropna(subset=['relative_abundance', 'file_name']).copy()
+        # (2) Keep only rows containing the specified min_coverage string
+        coverage_str = f"min_coverage{args.min_coverage}"
+        filtered_df = filtered_df[filtered_df['file_name'].astype(str).str.contains(coverage_str, na=False)]
+        # (3 & 4) Normalize and save
+        output_basename = f"merged_sourmash_yacht_removeuncl_mincoverage{args.min_coverage}"
+        process_and_save(filtered_df, output_basename, directory, FINAL_COLS)
+
+    elif args.remove_unclassified:
+        print("Processing with --remove_unclassified...")
+        filtered_df = merged.dropna(subset=['relative_abundance', 'file_name']).copy()
+        output_basename = "merged_sourmash_yacht_removeuncl"
+        process_and_save(filtered_df, output_basename, directory, FINAL_COLS)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

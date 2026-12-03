@@ -62,7 +62,6 @@ module_order:
       info: "Reads after trimming (fastp) and host removal (hostile), as used by the analysis."
       path_filters:
         - "*_cleaned_*fastqc.zip"
-  - sylphtax
   - quast:
       name: "QUAST: assembly"
       anchor: "quast_assembly"
@@ -103,7 +102,7 @@ module_order:
 report_section_order:
   microcosm:
     order: 1000
-  sylphtax:
+  microcosm_sylphtax:
     order: 970
   microcosm_sylph:
     order: 969

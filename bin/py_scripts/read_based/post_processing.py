@@ -63,6 +63,14 @@ TAXONOMIC_ABUNDANCE_NOTE = (
     "count-based differential abundance tools (DESeq2, ANCOM-BC2, ALDEx2)."
 )
 
+# Audit columns from merged_yacht_sourmash.py (YACHT representative mapping), appended to the
+# processed CSV after the standard columns. Empty when the input predates them.
+RAW_MICROCOSM_YACHT_AUDIT_COLUMNS = [
+    "yacht_match",
+    "yacht_representative",
+    "yacht_representative_ani",
+]
+
 RAW_MICROCOSM_TAXBURST_EXTRA_COLUMNS = [
     "n_unique_weighted_found",
     "sum_weighted_found",
@@ -567,7 +575,9 @@ def resolve_raw_microcosm_required_columns(
     if include_synthetic_unclassified:
         required.extend(["query_bp", "f_unique_to_query"])
     if min_coverage is not None:
-        required.extend(["relative_abundance", "file_name"])
+        # YACHT's decision lives in file_name; relative_abundance (the merge-time sourmash share) is not a
+        # formula input, so it is not required (rows kept through a YACHT representative rely on file_name).
+        required.append("file_name")
     return list(dict.fromkeys(required))
 
 
@@ -612,6 +622,8 @@ def resolve_raw_output_columns(output_format: str) -> list[str]:
     columns = list(RAW_MICROCOSM_STANDARD_COLUMNS)
     if output_format == "taxburst":
         columns.extend(RAW_MICROCOSM_TAXBURST_EXTRA_COLUMNS)
+    else:
+        columns.extend(RAW_MICROCOSM_YACHT_AUDIT_COLUMNS)
     return columns
 
 
@@ -701,6 +713,9 @@ def build_passthrough_precomputed_rows(dataframe: pd.DataFrame, *, output_format
             "source_file": dataframe["__provenance"],
         }
     )
+    if output_format != "taxburst":
+        for column in RAW_MICROCOSM_YACHT_AUDIT_COLUMNS:
+            standardized[column] = dataframe[column]
     if output_format == "taxburst":
         standardized["n_unique_weighted_found"] = dataframe["n_unique_weighted_found"]
         standardized["sum_weighted_found"] = dataframe["sum_weighted_found"]
@@ -724,7 +739,12 @@ def drop_blank_raw_microcosm_records(
         )
         dataframe = dataframe.loc[~file_name_blank].copy()
 
+    # Rows without relative_abundance and without gather inputs are YACHT-only rows (no sourmash match).
+    # A gather row with a YACHT decision (file_name) is kept even if relative_abundance is blank: the
+    # formulas use unique_intersect_bp, not relative_abundance.
     relative_abundance_blank = dataframe["relative_abundance"].isna()
+    if "unique_intersect_bp" in dataframe.columns:
+        relative_abundance_blank &= dataframe["unique_intersect_bp"].isna()
     if relative_abundance_blank.any():
         emit_warning(
             f"{int(relative_abundance_blank.sum())} raw_microcosm rows have blank relative_abundance after blank file_name rows were removed and will be dropped before downstream processing.",
@@ -904,7 +924,7 @@ def process_raw_microcosm_file(
         min_coverage=min_coverage,
     )
     if min_coverage is not None:
-        validate_required_columns(dataframe, ["relative_abundance", "file_name"], input_path)
+        validate_required_columns(dataframe, ["file_name"], input_path)
     warn_on_missing_optional_columns(
         dataframe,
         [column for column in RAW_MICROCOSM_REFERENCED_COLUMNS if column not in required_columns],
@@ -912,7 +932,7 @@ def process_raw_microcosm_file(
         context="raw_microcosm",
         collector=warning_collector,
     )
-    dataframe = add_missing_columns(dataframe, RAW_MICROCOSM_REFERENCED_COLUMNS)
+    dataframe = add_missing_columns(dataframe, RAW_MICROCOSM_REFERENCED_COLUMNS + RAW_MICROCOSM_YACHT_AUDIT_COLUMNS)
     dataframe = drop_blank_raw_microcosm_records(dataframe, input_path, collector=warning_collector)
     if dataframe.empty:
         standardized = pd.DataFrame(columns=output_columns)
@@ -1051,6 +1071,9 @@ def process_raw_microcosm_file(
             "source_file": working["__provenance"],
         }
     )
+    if output_format != "taxburst":
+        for column in RAW_MICROCOSM_YACHT_AUDIT_COLUMNS:
+            standardized[column] = working[column]
     if output_format == "taxburst":
         standardized["n_unique_weighted_found"] = working["n_unique_weighted_found"]
         standardized["sum_weighted_found"] = working["sum_weighted_found"]
@@ -1141,7 +1164,6 @@ def apply_min_coverage_filter(
     collector: RawMicrocosmWarningCollector | None = None,
 ) -> pd.DataFrame:
     filtered = dataframe.copy()
-    filtered = filtered[filtered["relative_abundance"].notna()].copy()
     filtered = filtered[filtered["file_name"].notna()].copy()
 
     file_name_text = filtered["file_name"].astype(str)

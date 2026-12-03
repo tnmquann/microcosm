@@ -165,6 +165,7 @@ workflow READ_BASED {
         process_yacht_results_script = file("${projectDir}/bin/py_scripts/read_based/process_yacht_results.py", checkIfExists: true)
         concat_yacht_xlsx_script = file("${projectDir}/bin/py_scripts/read_based/concat_yacht_xlsx.py", checkIfExists: true)
         merged_yacht_sourmash_script = file("${projectDir}/bin/py_scripts/read_based/merged_yacht_sourmash.py", checkIfExists: true)
+        yacht_representative_script = file("${projectDir}/bin/py_scripts/read_based/yacht_representative.py", checkIfExists: true)
 
         PROCESS_READBASED_RESULTS(
             ch_taxannotate_decompressed,
@@ -172,7 +173,9 @@ workflow READ_BASED {
             process_sourmash_results_script,
             process_yacht_results_script,
             concat_yacht_xlsx_script,
-            merged_yacht_sourmash_script
+            merged_yacht_sourmash_script,
+            yacht_representative_script,
+            file(params.yacht_database, checkIfExists: true)
         )
         versions_ch = versions_ch.mix(PROCESS_READBASED_RESULTS.out.versions.first())
 

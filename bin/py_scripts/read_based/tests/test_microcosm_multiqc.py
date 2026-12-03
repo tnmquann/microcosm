@@ -57,5 +57,30 @@ class MicrocosmMultiqcTest(unittest.TestCase):
         self.assertIn("min_coverage 0.05", content["description"])
 
 
+    def test_datatype_selects_the_plotted_column(self):
+        # sequence share 50/10 % (+40 % unclassified); genome-size normalised share 25/75 % of classified
+        rows = [row("s1", ECOLI, 0.5, "GCF_1"), row("s1", KPN, 0.1, "GCF_2"), row("s1", "unclassified", 0.4, "unclassified", "")]
+        for item, taxonomic in zip(rows, ("0.25", "0.75", "")):
+            item["f_taxonomic_at_rank"] = taxonomic
+        seq = tool.build(rows, top=5, min_coverage=0.05)[0][1]["s1"]
+        self.assertEqual(seq, {"s__Escherichia coli": 50.0, "s__Klebsiella pneumoniae": 10.0, tool.OTHER: 0.0, tool.UNCLASSIFIED: 40.0})
+        datasets, cats, labels = tool.build(rows, top=5, min_coverage=0.05, datatype="taxonomic_abundance")
+        self.assertEqual(datasets[1]["s1"], {"s__Klebsiella pneumoniae": 75.0, "s__Escherichia coli": 25.0, tool.OTHER: 0.0})
+        self.assertNotIn(tool.UNCLASSIFIED, cats[1])
+        # CLI: label and description name the datatype
+        tmp = Path(tempfile.mkdtemp())
+        csv_path = tmp / "x.processed_microcosm.csv"
+        header = ["sample_name", "lineage", "f_weighted_at_rank", "f_taxonomic_at_rank", "match_name", "min_coverage"]
+        csv_path.write_text(",".join(header) + "\n" + "\n".join(",".join(str(r.get(c, "")) for c in header) for r in rows) + "\n")
+        self.assertEqual(tool.main(["--input", str(csv_path), "--outdir", str(tmp), "--min_coverage", "0.05",
+                                    "--datatype", "taxonomic_abundance"]), 0)
+        content = json.loads((tmp / "microcosm_mqc.json").read_text())
+        self.assertEqual(content["pconfig"]["ylab"], "Taxonomic abundance (% genomes)")
+        self.assertIn("taxonomic_abundance", content["description"])
+        self.assertEqual(content["data"][1]["s1"]["s__Klebsiella pneumoniae"], 75.0)
+        self.assertEqual(tool.main(["--input", str(csv_path), "--outdir", str(tmp), "--min_coverage", "0.05"]), 0)
+        self.assertEqual(json.loads((tmp / "microcosm_mqc.json").read_text())["pconfig"]["ylab"], "Sequence abundance (% weighted k-mers)")
+
+
 if __name__ == "__main__":
     unittest.main()

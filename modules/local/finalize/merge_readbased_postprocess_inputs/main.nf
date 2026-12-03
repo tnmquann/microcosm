@@ -19,10 +19,10 @@ process MERGE_READBASED_POSTPROCESS_INPUTS {
     """
     set -euo pipefail
 
-    declare -a input_files=()
-    mapfile -d '' -t input_files < <(
-        find -L merged_inputs -mindepth 1 -maxdepth 1 -type f -name '*.csv' -print0 | sort -z
-    )
+    # bash glob, not find: the pruned container ships no findutils (sorted, staged symlinks count as files)
+    shopt -s nullglob
+    declare -a input_files=(merged_inputs/*.csv)
+    shopt -u nullglob
     if [[ "\${#input_files[@]}" -eq 0 ]]; then
         echo 'ERROR: No single-sketch merged CSV files were staged for aggregate post-processing.' >&2
         exit 1
@@ -53,11 +53,11 @@ for input_path in input_paths:
 pd.concat(frames, ignore_index=True, sort=False).to_csv(target, index=False)
 PY
 
-    cat <<-END_VERSIONS > versions.yml
-    "${task.process}":
-        python: \$(python --version 2>&1 | sed 's/Python //g')
-        pandas: \$(python -c 'import pandas; print(pandas.__version__)')
-    END_VERSIONS
+    # printf, not a heredoc: the Python block above starts at column 0, so the script keeps its indentation
+    # and an indented END_VERSIONS would never close the heredoc (malformed versions.yml)
+    printf '"%s":\n    python: %s\n    pandas: %s\n' "${task.process}" \
+        "\$(python --version 2>&1 | sed 's/Python //g')" \
+        "\$(python -c 'import pandas; print(pandas.__version__)')" > versions.yml
     """
 
     stub:

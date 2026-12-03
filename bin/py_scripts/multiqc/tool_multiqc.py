@@ -14,6 +14,14 @@ plot file). Directories are searched recursively. A tool with no usable rows wri
   assembly_stats  assembly_stats.py *.assembly_stats.csv: per-bin statistics
   rgi_bwt         RGI bwt (reads) <sample>.gene_mapping_data.txt (+ overall_mapping_stats.txt): table + AMR gene families
   rgi_amr         RGI main (bacterial genomes) <genome>.rgi.txt: table + AMR gene families
+  sylph           sylph profile <sample>.tsv: table + abundance per reference genome (--datatype)
+  sylphtax        sylph-tax <sample>.sylphmpa: top taxa per rank (--datatype; replaces MultiQC's sylphtax
+                  module, which always plots relative_abundance)
+
+--datatype (sylph tools; the pipeline passes --sylph_datatype): sequence_abundance plots the share of reads
+(sylph Sequence_abundance / sylph-tax sequence_abundance; estimated read counts when sylph ran with
+--estimate-read-counts, with a counts/percent switch), taxonomic_abundance the share of genomes
+(Taxonomic_abundance / relative_abundance).
 """
 
 from __future__ import annotations
@@ -28,7 +36,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
+OPTIONS = {"datatype": "sequence_abundance"}  # set from --datatype in main()
 # file name -> assembly name: MEGAHIT-s1.tiara.txt, MEGAHIT-s1.contigs_plasmid_summary.tsv, MEGAHIT-s1.pyrodigal.faa ...
 SUFFIX = re.compile(r"(_plasmid_summary|_virus_summary)?\.(txt|tsv|faa|csv)(\.gz)?$")
 TOOL = re.compile(r"\.(tiara|seqkit|skani|coverage|pyrodigal|prokka|geNomad|contigs|gene_mapping_data|overall_mapping_stats|rgi|binclassification|assembly_stats|kleborate|seqsero2_result|genotype_predictResults|salmonella_routing)$")
@@ -368,29 +377,138 @@ def rgi_bwt(paths: list[Path], top: int) -> list:
     ]
 
 
+SYLPH_COLUMNS = {"sequence_abundance": ("Sequence_abundance", "sequence_abundance"),
+                 "taxonomic_abundance": ("Taxonomic_abundance", "relative_abundance")}
+SYLPH_RANKS = [("Strain", "t__"), ("Species", "s__"), ("Genus", "g__"), ("Family", "f__"), ("Order", "o__"),
+               ("Class", "c__"), ("Phylum", "p__"), ("Domain", "d__")]
+UNCLASSIFIED = "Unclassified"
+
+
+def abundance_plot(anchor: str, name: str, what: str, values: dict[str, dict[str, float]], top: int,
+                   datatype: str) -> tuple[list, list, str, bool]:
+    """Datasets for one or more tabs; returns (data, categories, ylab, counts).
+
+    Percent values: sequence_abundance gets an Unclassified bar = 100 - sum (reads not assigned).
+    Read counts (sylph --estimate-read-counts): no Unclassified (total reads unknown here); the
+    counts/percent switch shows the share of assigned reads.
+    """
+    counts = datatype == "sequence_abundance" and any(sum(row.values()) > 100.5 for row in values.values())
+    fixed = ()
+    if datatype == "sequence_abundance" and not counts:
+        values = {sample: {**row, UNCLASSIFIED: max(100.0 - sum(row.values()), 0.0)} for sample, row in values.items()}
+        fixed = (UNCLASSIFIED,)
+    labels, data = top_categories(values, top, fixed=fixed)
+    categories = {label: {"name": label} for label in labels}
+    categories[OTHER] = {"name": OTHER, "color": "#cccccc"}
+    if fixed and any(row.get(UNCLASSIFIED, 0) > 0 for row in data.values()):
+        categories[UNCLASSIFIED] = {"name": UNCLASSIFIED, "color": "#8c8c8c"}
+    else:
+        data = {sample: {k: v for k, v in row.items() if k != UNCLASSIFIED} for sample, row in data.items()}
+    if datatype == "taxonomic_abundance":
+        ylab = f"Taxonomic abundance (% genomes) per {what}"
+    elif counts:
+        ylab = f"Sequence abundance (estimated reads) per {what}"
+    else:
+        ylab = f"Sequence abundance (% reads) per {what}"
+    return [data], [categories], ylab, counts
+
+
+def abundance_bargraph(anchor: str, name: str, description: str, data: list, categories: list, labels: list[str],
+                       ylab: str, counts: bool) -> dict | None:
+    if not data or not any(any(row.values()) for dataset in data for row in dataset.values()):
+        return None
+    return {
+        "id": anchor, "section_name": name, "section_anchor": anchor, "description": description, "plot_type": "bargraph",
+        "pconfig": {"id": f"{anchor.replace('_', '-')}-plot", "title": name, "ylab": ylab, "data_labels": labels,
+                    "cpswitch": counts, "cpswitch_c_active": counts},
+        "categories": categories, "data": data,
+    }
+
+
+def describe_datatype(datatype: str, counts: bool) -> str:
+    if datatype == "taxonomic_abundance":
+        return ("taxonomic abundance = share of genomes (sequence share divided by genome size, renormalised; "
+                "--sylph_datatype taxonomic_abundance)")
+    if counts:
+        return ("sequence abundance = estimated reads per taxon (sylph --estimate-read-counts; "
+                "--sylph_datatype sequence_abundance); use the Percentages switch for the share of assigned reads")
+    return "sequence abundance = share of reads (--sylph_datatype sequence_abundance); Unclassified = reads not assigned"
+
+
 def sylph(paths: list[Path], top: int) -> list:
-    """sylph profile TSVs (one per sample): works without sylph-tax, which MultiQC's sylphtax module needs."""
+    """sylph profile TSVs (one per sample): works without sylph-tax."""
+    datatype = OPTIONS["datatype"]
+    column = SYLPH_COLUMNS[datatype][0]
     rows, abundance = {}, {}
     for path in pick(paths, r"\.tsv$"):
-        records = [r for r in read_table(path) if "Taxonomic_abundance" in r]
+        records = [r for r in read_table(path) if column in r]
         if not records:
             continue
         name = sample_name(path)
         genomes = defaultdict(float)
         for row in records:
-            genomes[reference_label({"Ref_name": row.get("Contig_name"), "Ref_file": row.get("Genome_file")})] += number(row["Taxonomic_abundance"])
+            genomes[reference_label({"Ref_name": row.get("Contig_name"), "Ref_file": row.get("Genome_file")})] += number(row[column])
         abundance[name] = dict(genomes)
         rows[name] = {"genomes": len(records), "mean_ani": sum(number(r.get("Adjusted_ANI")) for r in records) / len(records)}
     headers = {
         "genomes": fmt("Genomes", "Reference genomes detected by sylph profile", "Greens"),
         "mean_ani": fmt("Mean ANI", "Mean adjusted ANI of the detected genomes", "RdYlGn", "%", "{:,.2f}", max=100, min=90),
     }
+    data, categories, ylab, counts = abundance_plot("microcosm_sylph_abundance", "", "reference genome", abundance, top, datatype)
+    title = "Reads: sylph " + datatype.replace("_", " ")
     return [
         table("microcosm_sylph", "Reads: sylph profile", "sylph profile per sample (--readbased_taxotools sylph). "
               "Files: Readbased_Analysis/sylph/profile/.", headers, rows, "Sample"),
-        family_plot("microcosm_sylph_abundance", "Reads: sylph taxonomic abundance", f"Taxonomic abundance (%) per reference "
-                    f"genome (top {top}).", abundance, top, "Taxonomic abundance (%)"),
+        abundance_bargraph("microcosm_sylph_abundance", title, f"sylph profile, top {top} reference genomes: "
+                           f"{describe_datatype(datatype, counts)}.", data, categories, ["Genome"], ylab, counts)
+        if abundance else None,
     ]
+
+
+def read_sylphmpa(path: Path, column: str) -> dict[str, float]:
+    """sylph-tax profile: clade_name (d__X|p__Y|...) -> value of the chosen column."""
+    with open_text(path) as handle:
+        lines = [line for line in handle if line.strip() and not line.startswith("#")]
+    out = {}
+    for row in csv.DictReader(lines, delimiter="\t"):
+        if row.get("clade_name") and column in row:
+            out[row["clade_name"]] = number(row[column])
+    return out
+
+
+def sylphtax(paths: list[Path], top: int) -> list:
+    """sylph-tax *.sylphmpa: one bar graph, a tab per rank (Strain ... Domain), value per --datatype."""
+    datatype = OPTIONS["datatype"]
+    column = SYLPH_COLUMNS[datatype][1]
+    per_rank: dict[str, dict[str, dict[str, float]]] = {label: {} for label, _ in SYLPH_RANKS}
+    for path in pick(paths, r"\.sylphmpa(\.gz)?$"):
+        sample = re.sub(r"\.sylphmpa(\.gz)?$", "", path.name)
+        for clade, value in read_sylphmpa(path, column).items():
+            leaf = clade.split("|")[-1]
+            for label, prefix in SYLPH_RANKS:
+                if leaf.startswith(prefix):
+                    per_rank[label].setdefault(sample, {})
+                    per_rank[label][sample][leaf] = per_rank[label][sample].get(leaf, 0.0) + value
+    datasets, categories, labels, counts_any = [], [], [], False
+    samples = sorted({sample for rank in per_rank.values() for sample in rank})
+    ylab = ""
+    for label, _prefix in SYLPH_RANKS:
+        values = per_rank[label]
+        if not values:
+            continue
+        values = {sample: values.get(sample, {}) for sample in samples}
+        data, cats, ylab, counts = abundance_plot("microcosm_sylphtax", "", "taxon", values, top, datatype)
+        counts_any = counts_any or counts
+        datasets.extend(data)
+        categories.extend(cats)
+        labels.append(label)
+    if not datasets:
+        return []
+    return [abundance_bargraph(
+        "microcosm_sylphtax", f"sylph-tax: Top taxa ({datatype})",
+        f"sylph-tax profiles, top {top} taxa per rank: {describe_datatype(datatype, counts_any)}. "
+        "Files: Readbased_Analysis/sylph/sylphtax/ and the merged &lt;prefix&gt;_sylphtax_&lt;datatype&gt;.tsv.",
+        datasets, categories, labels, ylab.replace(" per taxon", ""), counts_any)]
 
 
 def rgi_amr(paths: list[Path], top: int) -> list:
@@ -535,7 +653,7 @@ def salmonella(paths: list[Path], _top: int) -> list:
                   "Files: Bacterial_Analysis/salmonella/.", headers, rows, "Genome")]
 
 
-TOOLS = {f.__name__: f for f in (contig_summary, pyrodigal, genomad, tiara_contigs, skani, tiara_bins, gunc, assembly_stats, rgi_bwt, rgi_amr, sylph, kleborate, salmonella)}
+TOOLS = {f.__name__: f for f in (contig_summary, pyrodigal, genomad, tiara_contigs, skani, tiara_bins, gunc, assembly_stats, rgi_bwt, rgi_amr, sylph, sylphtax, kleborate, salmonella)}
 
 
 def expand(paths: list[Path]) -> list[Path]:
@@ -553,8 +671,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("inputs", type=Path, nargs="*")
     parser.add_argument("--top", type=int, default=10, help="categories kept in bar graphs (rest = Other)")
     parser.add_argument("--outdir", type=Path, default=Path("."))
+    parser.add_argument("--datatype", choices=["sequence_abundance", "taxonomic_abundance"], default="sequence_abundance",
+                        help="sylph / sylphtax: plotted abundance (the pipeline passes --sylph_datatype)")
     parser.add_argument("--version", action="version", version=VERSION)
     args = parser.parse_args(argv)
+    OPTIONS["datatype"] = args.datatype
 
     args.outdir.mkdir(parents=True, exist_ok=True)
     written = []

@@ -15,7 +15,7 @@
 <a href="https://github.com/tnmquann/microcosm/wiki/Quick-start"><b>Quick start</b></a> ·
 <a href="https://github.com/tnmquann/microcosm/wiki"><b>Documentation</b></a> ·
 <a href="https://github.com/tnmquann/microcosm/wiki/microcosm-cookbook"><b>Cookbook</b></a> ·
-<a href="https://github.com/tnmquann/microcosm/releases/tag/2.0.0"><b>Release notes</b></a> ·
+<a href="https://github.com/tnmquann/microcosm/releases/tag/2.0.1"><b>Release notes</b></a> ·
 <a href="https://github.com/tnmquann/microcosm/issues"><b>Report an issue</b></a>
 </p>
 
@@ -30,7 +30,7 @@ typing / AMR layer, and summarises every run in one MultiQC report. It is built 
 [nf-core/mag](https://nf-co.re/mag/latest/) and [SOMA](https://github.com/ukhsa-collaboration/SOMA).
 
 > [!NOTE]
-> **microcosm 2.0.0** is the first release under the new name and needs **Nextflow ≥ 26.04**.
+> **microcosm 2.0.1** (patch of 2.0.0, the first release under the new name) needs **Nextflow ≥ 26.04**.
 > Coming from metaflow 1.x? Read [Upgrading from metaflow 1.x](#upgrading-from-metaflow-1x).
 
 <table>
@@ -138,8 +138,8 @@ typing / AMR layer, and summarises every run in one MultiQC report. It is built 
 | **Disk** | ≥ 256 GB for databases, environments and work files |
 
 ```bash
-nextflow pull tnmquann/microcosm -r 2.0.0
-nextflow run tnmquann/microcosm -r 2.0.0 --help
+nextflow pull tnmquann/microcosm -r 2.0.1
+nextflow run tnmquann/microcosm -r 2.0.1 --help
 ```
 
 | Database | Who gets it |
@@ -149,6 +149,11 @@ nextflow run tnmquann/microcosm -r 2.0.0 --help
 
 > [!CAUTION]
 > sourmash and YACHT databases must be built with the same reference set, k-mer size and scaled value.
+> YACHT keeps one genome per group closer than the `ani_thresh` its database was built with (your choice when you run
+> `yacht train`, e.g. 0.995), so build the sourmash gather database
+> from the genomes kept in the YACHT database (e.g. GTDB representatives for both). If the gather database is larger
+> (e.g. all GTDB genomes), gather can pick genomes YACHT removed; microcosm then uses their YACHT representative
+> ([details](#yacht-representatives)).
 
 ## Input specifications
 
@@ -189,7 +194,7 @@ sty1,genomes/sty1.fasta.gz,d__Bacteria;...;s__Salmonella enterica
 <summary><b>Read-based profiling</b>: who is in my samples, and which AMR genes are in the reads?</summary>
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
     --input samples.csv --outdir project_A --enable_readbase \
     --sourmash_database /db/gtdb-rs226-reps.k31.rocksdb --sourmash_taxonomy_csv /db/gtdb-rs226.lineages.csv \
     --yacht_database /db/yacht_rs226_k31.json \
@@ -201,7 +206,7 @@ nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
 <summary><b>Read-based profiling with sylph</b></summary>
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
     --input samples.csv --outdir project_A_sylph --enable_readbase --readbased_taxotools sylph \
     --sylph_database /db/gtdb-r226-c200-dbv2.syl2db \
     --enable_sylphtax --sylph_taxonomy /db/gtdb_r226_metadata.tsv.gz
@@ -212,7 +217,7 @@ nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
 <summary><b>Genome-resolved analysis + typing and AMR of the bacterial bins</b></summary>
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
     --input samples.csv --outdir project_B \
     --sourmash_database /db/gtdb-rs226-k51.rocksdb --sourmash_ksize 51 --sourmash_taxonomy_csv /db/gtdb-rs226.lineages.csv \
     --binqc_tool checkm2,busco --run_gunc --enable_bacterial_downstream
@@ -223,7 +228,7 @@ nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
 <summary><b>Typing and AMR of your own genome FASTA files</b> (classified with GTDB-Tk)</summary>
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.0 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
     --genome_input genomes.csv --outdir project_C \
     --bin_classifier gtdbtk --gtdbtk_db /db/gtdbtk/release226
 ```
@@ -296,6 +301,37 @@ With `--enable_sylphtax`, `Readbased_Analysis/sylph/` holds `profile/`, `sylphta
 
 > [!NOTE]
 > `taxonomic_abundance` / `f_taxonomic_at_rank` is the share of classified genomes only. Unclassified reads have no genome size, so there is no unclassified row/value in this result (empty in the processed CSV, absent from the phyloseq `otu_table.csv`), and values sum to 100% of the classified part. Use `sequence_abundance` / `f_weighted_at_rank` to see the unclassified fraction. `f_taxonomic_at_rank` is a proportion, not a count: the `taxonomic_abundance` phyloseq table is not suitable for count-based differential abundance tools (DESeq2, ANCOM-BC2, ALDEx2); use `sequence_abundance` (k-mer pseudo-counts) for those.
+
+### YACHT representatives
+
+YACHT confirms which genomes are present; sourmash gather says how much of the reads each genome explains. Rows are
+matched by genome name. When gather picks a genome that YACHT removed from its database (closer than `ani_thresh` to a
+genome it kept), microcosm compares that genome with every genome YACHT reported for the same sample (max containment
+ANI of their sketches, from the YACHT database's `intermediate_files/signatures/`). A YACHT genome at ANI ≥ `ani_thresh`
+(read from the `--yacht_database` config JSON, i.e. the threshold your YACHT database was trained with) is its **representative**: YACHT cannot tell the two apart, so the gather genome
+gets the representative's YACHT decision (`p_vals`, confidences, `min_coverage` levels) and keeps its own name, lineage and
+abundance. If several qualify, the one YACHT called at the highest `min_coverage` wins (then the highest ANI).
+Before 2.0.1 these genomes had no YACHT decision and their reads were reported as unclassified.
+
+| Column (in `merged_sourmash_yacht.csv`, the `removeuncl` tables and the processed CSV) | Meaning |
+|:---|:---|
+| `yacht_match` | `exact` (same genome in YACHT), `representative` (decision taken from a YACHT genome at ANI ≥ `ani_thresh`), `none` (no YACHT decision: dropped by `--min_coverage`); empty on YACHT-only and unclassified rows |
+| `yacht_representative` | name of the representative YACHT genome |
+| `yacht_representative_ani` | max containment ANI between the two genomes |
+
+`PROCESS_READBASED_RESULTS` logs, per sample, the share of gather weight in each class and warns when `none` is above
+5 %. With a gather database equal to the YACHT database every row is `exact` and the results do not change. The ANI
+threshold can be changed for `PROCESS_READBASED_RESULTS` / `PROCESS_READBASED_RESULTS_SINGLESKETCH` with
+`ext.py_args_script4` / `ext.py_args` `--representative_min_ani <value>` in a custom config. Keeping the database's own
+`ani_thresh` is recommended: below it, YACHT can tell the genomes apart, and borrowing its decision may add false
+positives (the YACHT paper recommends 0.995; [Koslicki et al. 2024](https://doi.org/10.1093/bioinformatics/btae047)).
+
+### MultiQC
+
+The microcosm and sylph abundance plots show the value chosen with `--microcosm_datatype` / `--sylph_datatype`:
+`sequence_abundance` = share of reads (with an Unclassified bar; sylph with `--estimate-read-counts` reports estimated
+reads, with a counts/percent switch), `taxonomic_abundance` = share of the classified genomes. The sylph-tax plot (one tab
+per rank) replaces MultiQC's own sylph-tax module, which always shows `relative_abundance`.
 
 ## Assembly-based analysis
 
