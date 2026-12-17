@@ -451,6 +451,12 @@
                     "type": "integer",
                     "default": -1,
                     "description": "Set a fixed number of CPUs for SPAdes when >= 0"
+                },
+                "save_spades_graph": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "SPAdes: also publish the simplified assembly graph and the contig/scaffold paths",
+                    "help_text": "Writes assembly_graph_after_simplification.gfa.gz, contigs.paths.gz and scaffolds.paths.gz (gzipped by a separate small task) into Assembly/SPAdes/<sample>/, next to the contigs, scaffolds, assembly graph, log and params.txt."
                 }
             }
         },
@@ -627,6 +633,44 @@
                     "default": 1,
                     "description": "Random seed for MetaBAT2"
                 },
+                "concoct_chunksize": {
+                    "type": "integer",
+                    "default": 10000,
+                    "minimum": 100,
+                    "description": "CONCOCT: length of the pieces contigs are cut into before binning (cut_up_fasta.py -c)",
+                    "help_text": "Fewer, longer pieces keep the CONCOCT clustering step short; short overlapping pieces (e.g. -c 1999 -o 1900) multiply the number of pieces and the runtime several times. 10000 with no overlap is the setting of the CONCOCT usage example."
+                },
+                "concoct_overlap": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "description": "CONCOCT: overlap between consecutive pieces (cut_up_fasta.py -o)",
+                    "help_text": "Must be smaller than --concoct_chunksize."
+                },
+                "concoct_merge_last": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "CONCOCT: merge the last, shorter piece of each contig into the previous one (cut_up_fasta.py --merge_last)"
+                },
+                "vamb_minfasta": {
+                    "type": "integer",
+                    "default": 200000,
+                    "minimum": 1,
+                    "description": "VAMB: minimum bin size (bp) written as a FASTA bin (--minfasta)",
+                    "help_text": "MetaBAT2, SemiBin2 and COMEBin write only bins of at least 200 kb. With a value of 1 (2.0.1), VAMB wrote every cluster as a bin: thousands of small bins per sample that then went through refinement and bin QC."
+                },
+                "comebin_seed_fallback": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "COMEBin: seed with the two longest contigs when the marker gene seed step finds no seeds",
+                    "help_text": "COMEBin picks its initial number of clusters from contigs that carry single-copy marker genes. When one genome dominates a sample, each marker sits on one contig, no seed set can be made and COMEBin 1.1.0 stops (1.0.4 produced no bins). With this option microcosm makes the seed file before COMEBin runs and, in that case only, uses the two longest contigs as seeds. Applies with the default COMEBin contig length cutoff."
+                },
+                "comebin_save_embeddings": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "COMEBin: publish the contig embeddings (embeddings.npy, covembeddings.npy, embedding_ids.txt)",
+                    "help_text": "The embeddings are large NumPy files written in Binning/COMEBin/embeddings/<sample>/. COMEBin 1.1.0 writes .npy files instead of the .tsv files of 1.0.4."
+                },
                 "semibin_environment": {
                     "type": "string",
                     "default": "human_gut",
@@ -775,9 +819,10 @@
                 },
                 "gunc_database_type": {
                     "type": "string",
-                    "default": "progenomes",
-                    "description": "GUNC database type",
-                    "enum": ["progenomes", "gtdb"]
+                    "default": "progenomes_2.1",
+                    "description": "GUNC database to download when --gunc_db is not set",
+                    "help_text": "Names accepted by `gunc download_db -db` (GUNC 1.1.0). The 2.0.1 values `progenomes` and `gtdb` are deprecated aliases for `progenomes_2.1` and `gtdb_95`.",
+                    "enum": ["progenomes_2.1", "progenomes_3", "gtdb_95", "gtdb_214", "progenomes", "gtdb"]
                 },
                 "gunc_save_db": {
                     "type": "boolean",
@@ -1335,8 +1380,7 @@
                     "items": {
                         "type": "string"
                     },
-                    "default": ["work", "intermediate_files", ".nextflow*", ".command.*", "process_tmp"],
-                    "description": "List of file/directory patterns to clean up when cleanup is enabled"
+                    "description": "List of file/directory patterns to clean up when cleanup is enabled (not used by the pipeline; kept for params-file compatibility)"
                 },
                 "email": {
                     "type": "string",

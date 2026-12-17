@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "adjust_maxbin2_ext"
+description: Rename MaxBin2 bins from .fasta.gz to .fa.gz, the extension the rest of the pipeline expects
+keywords:
+  - binning
+  - maxbin2
+  - rename
+tools:
+  - coreutils:
+      description: GNU core utilities (mv)
+      homepage: https://www.gnu.org/software/coreutils/
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+      type: map
+      description: |
+        Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+    - bins:
+        type: file
+        description: MaxBin2 bins
+        pattern: "*.fasta.gz"
+        ontologies: []
+output:
+  renamed_bins:
+    - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+      - "*.fa.gz":
+          type: file
+          description: Bins with the .fa.gz extension
+          pattern: "*.fa.gz"
+          ontologies: []
+  versions_coreutils:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - coreutils:
+          type: string
+          description: The name of the tool
+      - "mv --version | sed -n '1s/.* //p'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - coreutils:
+          type: string
+          description: The name of the tool
+      - "mv --version | sed -n '1s/.* //p'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@tnmquann"
+maintainers:
+  - "@tnmquann"

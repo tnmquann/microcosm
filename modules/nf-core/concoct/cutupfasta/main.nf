@@ -1,11 +1,14 @@
+// Copyright (c) the nf-core community under an open-source MIT license.
+// See https://github.com/nf-core/modules for full license, file patching instructions and upstream contributing.
+
 process CONCOCT_CUTUPFASTA {
     tag "${meta.id}"
     label 'process_single'
 
     conda "${moduleDir}/environment.yml"
     container "${workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
-        ? 'https://depot.galaxyproject.org/singularity/concoct:1.1.0--py39h8907335_8'
-        : 'quay.io/biocontainers/concoct:1.1.0--py39h8907335_8'}"
+        ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/b4/b414706a0ce09cd26055f920ea4d7db8e6e0a4845f806f0918e9792a2c847f95/data'
+        : 'community.wave.seqera.io/library/concoct_setuptools:7d62fa8e6704b1fe'}"
 
     input:
     tuple val(meta), path(fasta)
@@ -37,11 +40,14 @@ process CONCOCT_CUTUPFASTA {
 
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
+    // microcosm patch (2.0.2): the stub also writes the BED file when one is requested (FASTA_BINNING_CONCOCT joins on it)
+    def touch_bed = bed ? "touch ${prefix}.bed" : ""
     if ("${fasta}" == "${prefix}.fasta") {
         error("Input and output names are the same, set prefix in module configuration to disambiguate!")
     }
     """
     touch ${prefix}.fasta
+    ${touch_bed}
 
     """
 }

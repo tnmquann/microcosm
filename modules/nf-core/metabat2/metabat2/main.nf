@@ -1,11 +1,15 @@
+// Copyright (c) the nf-core community under an open-source MIT license.
+// See https://github.com/nf-core/modules for full license, file patching instructions and upstream contributing.
+
 process METABAT2_METABAT2 {
     tag "${meta.id}"
     label 'process_medium'
 
     conda "${moduleDir}/environment.yml"
+    // microcosm patch (2.0.2): MetaBAT2 2.18 (latest release; nf-core pins 2.17)
     container "${workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
-        ? 'https://depot.galaxyproject.org/singularity/metabat2:2.17--hd498684_0'
-        : 'quay.io/biocontainers/metabat2:2.17--hd498684_0'}"
+        ? 'https://depot.galaxyproject.org/singularity/metabat2:2.18--h38e344b_2'
+        : 'quay.io/biocontainers/metabat2:2.18--h38e344b_2'}"
 
     input:
     tuple val(meta), path(fasta, stageAs: 'input_bins/'), path(depth)
@@ -27,6 +31,9 @@ process METABAT2_METABAT2 {
     def clean_depth = depth.toString() - ~/\.gz$/
     def decompress_depth = depth && depth.toString() != clean_depth ? "gzip -d -f ${depth}" : ""
     def depth_input = depth ? "-a ${clean_depth}" : ""
+    // microcosm patch (2.0.2): MetaBAT2 2.18 writes the memberships to <prefix>.MemberMatrix.txt (2.17: <prefix>) and adds
+    // "<TAB>total_depth=...<TAB>sample_depths=..." to bin FASTA headers; keep the contig id only, as 2.17 wrote it, because
+    // DAS Tool Fasta_to_Contig2Bin.sh, Binette and Tiara read the whole header line as the contig name.
     """
     ${decompress_depth}
 
@@ -38,7 +45,13 @@ process METABAT2_METABAT2 {
         --saveCls \\
         -o ${prefix}
 
-    gzip -cn ${prefix} > ${prefix}.tsv.gz
+    if [ -f ${prefix}.MemberMatrix.txt ]; then
+        gzip -cn ${prefix}.MemberMatrix.txt > ${prefix}.tsv.gz
+    else
+        gzip -cn ${prefix} > ${prefix}.tsv.gz
+    fi
+    # header = contig id only
+    find . -maxdepth 1 -name "*.fa" -type f -exec sed -i '/^>/s/[[:space:]].*//' {} +
     find . -maxdepth 1 -name "*.fa" -type f | xargs -t -n 1 bgzip -@ ${task.cpus}
     """
 
@@ -48,11 +61,11 @@ process METABAT2_METABAT2 {
     def decompress_depth = depth ? "gzip -d -f ${depth}" : ""
     def depth_file = depth ? "-a ${depth.baseName}" : ""
     """
-    echo "" | gzip -c > ${prefix}.1.fa.gz
-    echo "" | gzip -c > ${prefix}.1.tooShort.fa.gz
-    echo "" | gzip -c > ${prefix}.1.lowDepth.fa.gz
-    echo "" | gzip -c > ${prefix}.1.unbinned.fa.gz
-    echo "" | gzip -c > ${prefix}.tsv.gz
+    echo "" | gzip > ${prefix}.1.fa.gz
+    echo "" | gzip > ${prefix}.1.tooShort.fa.gz
+    echo "" | gzip > ${prefix}.1.lowDepth.fa.gz
+    echo "" | gzip > ${prefix}.1.unbinned.fa.gz
+    echo "" | gzip > ${prefix}.tsv.gz
     echo "${args}"
     echo "${decompress_depth}"
     echo "${depth_file}"

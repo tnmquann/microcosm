@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "rename_postbinrefine"
+description: Collect refined bins (DAS Tool .fa, Binette .fa.gz decompressed here), refined unbinned contigs, reports and logs under stable names
+keywords:
+  - binning
+  - refinement
+  - rename
+tools:
+  - coreutils:
+      description: GNU core utilities (mv) and gzip
+      homepage: https://www.gnu.org/software/coreutils/
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+      type: map
+      description: |
+        Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+    - bins:
+        type: file
+        description: Refined bins and optional report/log/unbinned files of one refiner (meta.binrefine)
+        pattern: "*"
+        ontologies: []
+output:
+  refined_bins:
+    - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+      - "${meta.assembler}-*Refined-*.fa":
+          type: file
+          description: Refined bins
+          pattern: "*Refined-*.fa"
+          ontologies: []
+  refined_unbins:
+    - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+      - "${meta.assembler}-${meta.binrefine}Unbinned-${meta.id}.fa":
+          type: file
+          description: Contigs left unbinned by the refiner
+          pattern: "*Unbinned-*.fa"
+          ontologies: []
+  qc_reports:
+    - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+      - "${meta.assembler}-${meta.id}-${meta.binrefine}-final_bins_quality_reports.tsv":
+          type: file
+          description: Final bin quality report
+          pattern: "*-final_bins_quality_reports.tsv"
+          ontologies: []
+  log_file:
+    - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+      - "${meta.assembler}-${meta.id}-${meta.binrefine}.log":
+          type: file
+          description: Refiner log
+          pattern: "*.log"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+authors:
+  - "@tnmquann"
+maintainers:
+  - "@tnmquann"

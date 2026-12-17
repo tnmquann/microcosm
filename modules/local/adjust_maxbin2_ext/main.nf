@@ -1,27 +1,36 @@
 process ADJUST_MAXBIN2_EXT {
     tag "${meta.assembler}-${meta.id}"
-    label 'process_low'
+    label 'process_single'
 
-    conda "conda-forge::sed=4.7"
-    container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
-        'https://depot.galaxyproject.org/singularity/ubuntu:20.04' :
-        'nf-core/ubuntu:20.04' }"
+    conda "${moduleDir}/environment.yml"
+    container "${workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
+        ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/52/52ccce28d2ab928ab862e25aae26314d69c8e38bd41ca9431c67ef05221348aa/data'
+        : 'community.wave.seqera.io/library/coreutils_grep_gzip_lbzip2_pruned:838ba80435a629f8'}"
 
     input:
     tuple val(meta), path(bins)
 
     output:
     tuple val(meta), path("*.fa.gz"), emit: renamed_bins
+    tuple val("${task.process}"), val('coreutils'), eval("mv --version | sed -n '1s/.* //p'"), emit: versions_coreutils, topic: versions
+
+    when:
+    task.ext.when == null || task.ext.when
 
     script:
     """
-    if [ -n "${bins}" ]
-    then
-        for file in ${bins}; do
-            [[ \${file} =~ (.*).fasta.gz ]];
-            bin="\${BASH_REMATCH[1]}"
-            mv \${file} \${bin}.fa.gz
-        done
-    fi
+    # MaxBin2 writes <prefix>.NNN.fasta.gz; the rest of the pipeline expects .fa.gz
+    for file in *.fasta.gz; do
+        [ -e "\$file" ] || continue
+        mv "\$file" "\${file%.fasta.gz}.fa.gz"
+    done
+    """
+
+    stub:
+    """
+    for file in *.fasta.gz; do
+        [ -e "\$file" ] || continue
+        mv "\$file" "\${file%.fasta.gz}.fa.gz"
+    done
     """
 }

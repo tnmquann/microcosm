@@ -1,5 +1,59 @@
 # Changelog
 
+## 2.0.2 - 2026-12-17
+
+Patch release for the genome-resolved path ([#96](https://github.com/tnmquann/microcosm/issues/96)). Requires Nextflow ≥ 26.04. Binning and bin refinement tools are updated, seven parameters are added, and SPAdes files now get one folder per sample.
+
+### Fixed
+
+- **GUNC database download failed** with `--run_gunc` and no `--gunc_db`: GUNC 1.1.0 rejects the database names `progenomes` and `gtdb` (`DB progenomes unknown`). `--gunc_database_type` now takes GUNC's own names `progenomes_2.1` (default), `progenomes_3`, `gtdb_95` and `gtdb_214`. The old values still work: `progenomes` becomes `progenomes_2.1` and `gtdb` becomes `gtdb_95`, with a warning. Runs that pass `--gunc_db` are unchanged.
+- **COMEBin produced no bins on samples dominated by one genome.** COMEBin's marker gene step found no seed contigs (all single-copy markers in one copy), so clustering stopped (exit 3). With the new `--comebin_seed_fallback` (default on), the two longest contigs become the seeds, a warning is logged, and COMEBin finishes with its usual bins (≥ 200 kb). COMEBin 1.1.0 also lowers its batch size on its own for small assemblies, which crashed 1.0.4 (fewer than 1024 contigs longer than 1000 bp). A COMEBin run that ends without any bin ≥ 200 kb now finishes with no bins instead of failing. Assemblies with 100 or fewer contigs longer than 1000 bp still stop inside COMEBin (`max_edges` check); as in 2.0.1, that error is ignored and the other binners carry on.
+- **VAMB wrote every cluster as a bin** (`--minfasta 1`): up to tens of thousands of bins per sample, almost all below 200 kb, all sent through refinement and bin QC. VAMB now writes only bins ≥ 200 kb, like MetaBAT2, SemiBin2 and COMEBin; change this with `--vamb_minfasta`. The updated module also fixes the bin rename loop that failed (`mv: can't rename`) on samples with thousands of bins.
+- **SemiBin2 failed on samples without bins**; it now finishes with no bins.
+- **Bin refinement stopped on VAMB bins**: the step that renames bins before DAS Tool or Binette accepted only `.fa` names, and VAMB writes `.fna`. Both are accepted now.
+- **CONCOCT used 25 CPUs for each of its five steps**, though only the clustering step is multi-threaded. The four single-threaded steps now get 1 CPU and 8 GB.
+- `-stub-run` with every binner, both refiners and Tiara now completes (stubs added or fixed for CONCOCT cut-up, Tiara bin classification, sourmash bin sketching, and the binning helper modules).
+
+### Tool versions
+
+| Tool | 2.0.1 | 2.0.2 |
+|:---|:---|:---|
+| MetaBAT2 (binning and depths) | 2.17 (depths: 2.15) | 2.18 |
+| MaxBin2 | 2.2.7 | 2.2.7 |
+| CONCOCT | 1.1.0 | 1.1.0 (new container) |
+| COMEBin | 1.0.4 | 1.1.0 |
+| SemiBin2 | 2.2.1 | 2.6.2 |
+| VAMB | 5.0.4 | 5.0.4 (updated module) |
+| DAS Tool | 1.1.7 | 1.1.7 |
+| Binette | 1.2.1 (local module) | 1.4.1 (nf-core module) |
+| pigz (new, SPAdes graph files) | - | 2.8 |
+
+`split_fasta.py` (unbinned contigs) now uses the Python standard library only, so its container no longer needs Biopython or pandas; output files are unchanged.
+
+### Added
+
+- `--gunc_database_type` values `progenomes_2.1`, `progenomes_3`, `gtdb_95`, `gtdb_214` (see Fixed).
+- `--vamb_minfasta` (default `200000`): minimum VAMB bin size (bp) written as FASTA.
+- `--comebin_seed_fallback` (default `true`): seed COMEBin with the two longest contigs when its marker gene step finds none.
+- `--comebin_save_embeddings` (default `false`): publish COMEBin's `embeddings.npy`, `covembeddings.npy` and `embedding_ids.txt` to `Binning/COMEBin/embeddings/`.
+- `--concoct_chunksize` (default `10000`), `--concoct_overlap` (default `0`), `--concoct_merge_last` (default `true`): CONCOCT contig cut-up settings (`cut_up_fasta.py -c/-o/--merge_last`); the defaults are the values used before. The run stops early if the overlap is not smaller than the chunk size.
+- `--save_spades_graph` (default `true`): also publish `assembly_graph_after_simplification.gfa.gz`, `contigs.paths.gz` and `scaffolds.paths.gz` for each SPAdes assembly. They are gzipped in a separate task, so SPAdes itself is not rerun.
+- **GPU opt-in for COMEBin, SemiBin2 and VAMB**: these processes carry the label `process_gpu`, which requests no GPU by default. To use one, add `-profile <engine>,gpu` and a config with `process { withLabel: process_gpu { accelerator = 1 } }`. The tools then run on CUDA and their GPU images are used.
+
+### Changed
+
+- **SPAdes output layout**: files are published to `Assembly/SPAdes/<sample>/` instead of one shared `Assembly/SPAdes/` folder; `params.txt` is now kept too. File names are unchanged (`SPAdes-<sample>.contigs.fa.gz`, ...).
+- **Assembly QC folders moved out of the assembler folders**: MetaQUAST results are published to `Assembly/QC-MEGAHIT/<sample>/` and `Assembly/QC-SPAdes/<sample>/` (before: `Assembly/MEGAHIT/QC/` and `Assembly/SPAdes/QC/`).
+- **Binette bin names** follow the DAS Tool pattern: `<assembler>-BinetteRefined-<sample>_bin<N>.fa` (before: `<assembler>-Binette-<sample>-Refined-<Binette bin name>.fa`). Binette statistics are `Binning/Binette/stats/<assembler>-Binette-<sample>_final_bins_quality_reports.tsv` and `_final_contig_to_bin.tsv`, plus the input bin quality reports in `<assembler>-Binette-<sample>_input_bins_quality_reports/`. Binette 1.4 writes no log file, so `Binning/Binette/logs/` is gone.
+- SemiBin2 logs are published to `Binning/SemiBin2/logs/<assembler>-SemiBin2-<sample>.log`.
+- COMEBin, SemiBin2 and VAMB report CUDA in the software versions only when a GPU is used.
+
+### Resuming a 2.0.1 run
+
+`-resume` keeps the work that did not change: read preprocessing, MEGAHIT and SPAdes assemblies (checked), read mapping and contig analysis. Everything from contig depths onwards reruns, because MetaBAT2's depth tool and all binners have new containers or scripts: binning, refinement, bin QC, bin annotation and bin classification. `GUNC_DOWNLOADDB` reruns once (new database name) when `--gunc_db` is not given.
+
+**Full changelog**: [2.0.1...2.0.2](https://github.com/tnmquann/microcosm/compare/2.0.1...2.0.2)
+
 ## 2.0.1 - 2026-12-03
 
 Patch release. Requires Nextflow ≥ 26.04. No new pipeline parameters; outputs gain three audit columns.

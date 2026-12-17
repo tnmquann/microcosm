@@ -19,6 +19,12 @@ process RENAME_POSTBINREFINE {
 
     script:
     """
+    # Binette bins arrive gzipped (<assembler>-BinetteRefined-<id>_bin<N>.fa.gz); DAS Tool bins are plain .fa
+    for gz in *Refined-*.fa.gz; do
+        [ -e "\$gz" ] || continue
+        gzip -dc "\$gz" > "\${gz%.gz}"
+    done
+
     # Handle quality reports
     if [[ -f final_bins_quality_reports.tsv ]]; then
         mv final_bins_quality_reports.tsv "${meta.assembler}-${meta.id}-${meta.binrefine}-final_bins_quality_reports.tsv"
@@ -43,7 +49,7 @@ process RENAME_POSTBINREFINE {
 
     stub:
     """
-    touch "${meta.assembler}-*Refined-${meta.id}-bin_1.fa"
+    touch "${meta.assembler}-${meta.binrefine}Refined-${meta.id}_bin1.fa"
     touch "${meta.assembler}-${meta.binrefine}Unbinned-${meta.id}.fa"
     touch "${meta.assembler}-${meta.id}-${meta.binrefine}-final_bins_quality_reports.tsv"
     touch "${meta.assembler}-${meta.id}-${meta.binrefine}.log"

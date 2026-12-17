@@ -27,8 +27,8 @@ process CLEANUP {
     # params.base_dir might be where intermediate/results are stored outside 'work'.
     cleanup_dirs=(
         "${workflow.workDir}"
-        // "${params.base_dir}/intermediate_files" // Be careful with this
-        // "${params.base_dir}/work" // This is usually the same as workflow.workDir or a sub-path
+        # "${params.base_dir}/intermediate_files"  (be careful with this)
+        # "${params.base_dir}/work"  (usually the same as workflow.workDir or a sub-path)
     )
 
     for dir_to_clean in "\${cleanup_dirs[@]}"; do

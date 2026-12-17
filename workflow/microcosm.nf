@@ -196,6 +196,11 @@ workflow MICROCOSM {
             }
         }
 
+        // Preflight: CONCOCT cut-up pieces must advance along the contig.
+        if (!params.skip_concoct && (params.concoct_overlap as Integer) >= (params.concoct_chunksize as Integer)) {
+            exit 1, "ERROR: --concoct_overlap (${params.concoct_overlap}) must be smaller than --concoct_chunksize (${params.concoct_chunksize})."
+        }
+
         def readbased_tools = params.enable_readbase ? readbasedTaxotools() : []
         def run_microcosm_readbased = 'microcosm' in readbased_tools
         def run_sylph_readbased = 'sylph' in readbased_tools

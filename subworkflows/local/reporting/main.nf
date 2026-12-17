@@ -27,6 +27,8 @@ workflow REPORTING {
         .flatMap { item -> versionRecords(item) }
         .mix(channel.topic('versions').map { process_name, tool, version -> [process_name.toString(), tool.toString(), version.toString()] })
         .unique()
+        // GPU-capable modules report a 'cuda' row; on CPU runs it only says 'no CUDA available'
+        .filter { _process_name, tool, version -> !(tool == 'cuda' && version.contains('no CUDA')) }
 
     def late_versions = channel.empty()
     def ch_report = channel.empty()

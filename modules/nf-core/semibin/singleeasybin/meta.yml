@@ -76,6 +76,17 @@ output:
           description: precluster fasta files
           pattern: "*.fa"
           ontologies: []
+  log:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'test' ]
+      - ${prefix}/SemiBinRun.log:
+          type: file
+          description: SemiBin2 run log
+          pattern: "SemiBinRun.log"
+          ontologies: []
   versions_semibin:
     - - ${task.process}:
           type: string
@@ -86,6 +97,16 @@ output:
       - "SemiBin2 --version":
           type: eval
           description: The expression to obtain the version of the tool
+  versions_cuda:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - cuda:
+          type: string
+          description: The name of the runtime
+      - 'python -c "import torch; print(torch.version.cuda or ''no CUDA available'')"':
+          type: eval
+          description: CUDA version bundled with the task's pytorch build, or `no CUDA available` on the non-GPU path
 topics:
   versions:
     - - ${task.process}:
@@ -97,7 +118,38 @@ topics:
       - "SemiBin2 --version":
           type: eval
           description: The expression to obtain the version of the tool
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - cuda:
+          type: string
+          description: The name of the runtime
+      - 'python -c "import torch; print(torch.version.cuda or ''no CUDA available'')"':
+          type: eval
+          description: CUDA version bundled with the task's pytorch build, or `no CUDA available` on the non-GPU path
 authors:
   - "@BigDataBiology"
 maintainers:
   - "@BigDataBiology"
+containers:
+  docker:
+    linux/amd64:
+      name: community.wave.seqera.io/library/semibin_gzip:4db2be90c807c8bf
+      build_id: bd-4db2be90c807c8bf_1
+    linux/arm64:
+      name: community.wave.seqera.io/library/semibin_gzip:e5bedcfc722d92d8
+      build_id: bd-e5bedcfc722d92d8_1
+  singularity:
+    linux/arm64:
+      name: oras://community.wave.seqera.io/library/semibin_gzip:e19cd9b5367237f7
+      build_id: bd-e19cd9b5367237f7_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/1a/1a62ce91386656d0a4c9997c08f9fd068a253b5396a7e724f40b0ee46f02bd0f/data
+    linux/amd64:
+      name: oras://community.wave.seqera.io/library/semibin_gzip:67349c5df5b7fc53
+      build_id: bd-67349c5df5b7fc53_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/28/287fef4f4a283b14f841aef4f3a7ae140df691608ad788a401bd86e8596f81ee/data
+  conda:
+    linux/amd64:
+      lock_file: modules/nf-core/semibin/singleeasybin/.conda-lock/linux_amd64-bd-4db2be90c807c8bf_1.txt
+    linux/arm64:
+      lock_file: modules/nf-core/semibin/singleeasybin/.conda-lock/linux_arm64-bd-e5bedcfc722d92d8_1.txt

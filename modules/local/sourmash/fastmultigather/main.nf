@@ -68,7 +68,7 @@ process SOURMASH_FASTMULTIGATHER {
     """
 
     stub:
-    def prefix = task.ext.prefix ?: "fastmultigather_results"
+    def prefix = task.ext.prefix ?: "${manysketch_zip.baseName}"
     """
     mkdir -p fastmultigather
     touch fastmultigather/${prefix}_sourmash_gather.csv

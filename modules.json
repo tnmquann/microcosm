@@ -25,6 +25,11 @@
             "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
             "installed_by": ["modules"]
           },
+          "binette": {
+            "branch": "master",
+            "git_sha": "30efc8f211043dee7b3c3ebc6c87cac00b44ffc4",
+            "installed_by": ["modules"]
+          },
           "bowtie2/align": {
             "branch": "master",
             "git_sha": "a0961c41021561ac7cf139f86bd7812a2f99e994",
@@ -77,32 +82,34 @@
           },
           "comebin/runcomebin": {
             "branch": "master",
-            "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
-            "installed_by": ["modules"]
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+            "installed_by": ["modules"],
+            "patch": "modules/nf-core/comebin/runcomebin/comebin-runcomebin.diff"
           },
           "concoct/concoct": {
             "branch": "master",
-            "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+            "git_sha": "76c80b23c084f1ab185e0541b8844455f47e091d",
             "installed_by": ["fasta_binning_concoct"]
           },
           "concoct/concoctcoveragetable": {
             "branch": "master",
-            "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+            "git_sha": "76c80b23c084f1ab185e0541b8844455f47e091d",
             "installed_by": ["fasta_binning_concoct"]
           },
           "concoct/cutupfasta": {
             "branch": "master",
-            "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
-            "installed_by": ["fasta_binning_concoct"]
+            "git_sha": "76c80b23c084f1ab185e0541b8844455f47e091d",
+            "installed_by": ["fasta_binning_concoct"],
+            "patch": "modules/nf-core/concoct/cutupfasta/concoct-cutupfasta.diff"
           },
           "concoct/extractfastabins": {
             "branch": "master",
-            "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+            "git_sha": "76c80b23c084f1ab185e0541b8844455f47e091d",
             "installed_by": ["fasta_binning_concoct"]
           },
           "concoct/mergecutupclustering": {
             "branch": "master",
-            "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+            "git_sha": "76c80b23c084f1ab185e0541b8844455f47e091d",
             "installed_by": ["fasta_binning_concoct"]
           },
           "csvtk/concat": {
@@ -112,12 +119,12 @@
           },
           "dastool/dastool": {
             "branch": "master",
-            "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           },
           "dastool/fastatocontig2bin": {
             "branch": "master",
-            "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           },
           "deeparg/predict": {
@@ -172,7 +179,7 @@
           },
           "gunzip": {
             "branch": "master",
-            "git_sha": "0902eac3012baaf4f9ab6513c8c55acc9353c96c",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           },
           "hostile/clean": {
@@ -187,7 +194,7 @@
           },
           "maxbin2": {
             "branch": "master",
-            "git_sha": "0853ee37feb67f35fb7432e805def5fed7c2ee3d",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           },
           "megahit": {
@@ -197,13 +204,15 @@
           },
           "metabat2/jgisummarizebamcontigdepths": {
             "branch": "master",
-            "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
-            "installed_by": ["modules"]
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+            "installed_by": ["modules"],
+            "patch": "modules/nf-core/metabat2/jgisummarizebamcontigdepths/metabat2-jgisummarizebamcontigdepths.diff"
           },
           "metabat2/metabat2": {
             "branch": "master",
-            "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
-            "installed_by": ["modules"]
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+            "installed_by": ["modules"],
+            "patch": "modules/nf-core/metabat2/metabat2/metabat2-metabat2.diff"
           },
           "mlst": {
             "branch": "master",
@@ -219,6 +228,11 @@
           "mykrobe/predict": {
             "branch": "master",
             "git_sha": "f161a9d0637622b4161f1782f87b85bcc53e6c23",
+            "installed_by": ["modules"]
+          },
+          "pigz/compress": {
+            "branch": "master",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           },
           "plasmidfinder": {
@@ -258,8 +272,9 @@
           },
           "semibin/singleeasybin": {
             "branch": "master",
-            "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
-            "installed_by": ["modules"]
+            "git_sha": "4d57978d16cd683fe03c690daff5b8360e739a92",
+            "installed_by": ["modules"],
+            "patch": "modules/nf-core/semibin/singleeasybin/semibin-singleeasybin.diff"
           },
           "seqkit/fx2tab": {
             "branch": "master",
@@ -305,7 +320,8 @@
           "spades": {
             "branch": "master",
             "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
-            "installed_by": ["modules"]
+            "installed_by": ["modules"],
+            "patch": "modules/nf-core/spades/spades.diff"
           },
           "sylph/profile": {
             "branch": "master",
@@ -329,7 +345,7 @@
           },
           "vamb/bin": {
             "branch": "master",
-            "git_sha": "a0961c41021561ac7cf139f86bd7812a2f99e994",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           }
         }
@@ -338,7 +354,7 @@
         "nf-core": {
           "fasta_binning_concoct": {
             "branch": "master",
-            "git_sha": "6ae294906b568ca100ae7a68c24758c2509b650f",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["subworkflows"]
           },
           "utils_nfschema_plugin": {

@@ -1,0 +1,86 @@
+Changes in component 'nf-core/comebin/runcomebin'
+'modules/nf-core/comebin/runcomebin/environment.gpu.yml' is unchanged
+Changes in 'comebin/runcomebin/main.nf':
+--- modules/nf-core/comebin/runcomebin/main.nf
++++ modules/nf-core/comebin/runcomebin/main.nf
+@@ -19,7 +19,7 @@
+     tuple val(meta), path(assembly), path(bam, stageAs: "bam/*")
+ 
+     output:
+-    tuple val(meta), path("${prefix}/comebin_res_bins/*.fa.gz"), emit: bins
++    tuple val(meta), path("${prefix}/comebin_res_bins/*.fa.gz"), emit: bins, optional: true
+     tuple val(meta), path("${prefix}/comebin_res.tsv"), emit: tsv
+     tuple val(meta), path("${prefix}/comebin.log"), emit: log
+     tuple val(meta), path("${prefix}/embeddings.npy"), emit: embeddings
+@@ -38,8 +38,42 @@
+     def clean_assembly = assembly.toString() - ~/\.gz$/
+     // ISSUE: temporary files will be generated in the directory of the assembly file, following links, copying prevents that
+     def setup_contigs = assembly.toString() == clean_assembly ? "cat ${assembly} > local_assembly.fasta" : "zcat ${assembly} > local_assembly.fasta"
++    // microcosm patch (2.0.2): marker seed fallback (task.ext.seed_fallback, default on). With one dominant genome every
++    // marker sits on one contig, the marker seed script finds no seed set (exit 3) and COMEBin stops (ziyewang/COMEBin#62).
++    // Precompute the seed file COMEBin would make; on exit 3 or an empty seed file, seed with the two longest contigs. COMEBin reuses a
++    // non-empty seed file. A run without bins >= 200 kb ends with no bins (optional output) instead of failing on gzip.
++    // No -b here: 1.1.0 lowers the batch size to the number of training contigs itself.
++    def seed_fallback = task.ext.seed_fallback == null || task.ext.seed_fallback
++        ? """
++    # microcosm seed fallback: gene calling and marker search as COMEBin 1.1.0 runs them (hmmsearch -E 1e-05);
++    # a failure here never stops the task: partial files are removed and COMEBin runs its own marker step
++    fa=\$PWD/local_assembly.fasta
++    aux=\$(dirname \$(readlink -f \$(which run_comebin.sh)))/auxiliary
++    seed=\$fa.bacar_marker.2quarter_lencutoff_1001.seed
++    pre_ok=1
++    run_FragGeneScan.pl -genome=\$fa -out=\$fa.frag -complete=0 -train=complete -thread=${task.cpus} >/dev/null 2>&1 || pre_ok=0
++    [ -s \$fa.frag.faa ] || pre_ok=0
++    if [ \$pre_ok -eq 1 ]; then
++        hmmsearch --domtblout \$fa.bacar_marker.hmmout -E 1e-05 --cpu ${task.cpus} \$aux/bacar_marker.hmm \$fa.frag.faa >/dev/null 2>&1 || pre_ok=0
++    fi
++    if [ \$pre_ok -eq 1 ]; then
++        seed_rc=0
++        perl \$aux/test_getmarker_2quarter.pl \$fa.bacar_marker.hmmout \$fa 1001 \$seed 2>/dev/null || seed_rc=\$?
++        # exit 3 (median marker copy <= 1: one dominant genome, COMEBin #62) or no seed written: both stop COMEBin
++        if [ \$seed_rc -eq 3 ] || [ ! -s \$seed ]; then
++            echo "WARN: COMEBin marker seeds: none usable (marker script exit \$seed_rc, one dominant genome?); seeding with the two longest contigs" >&2
++            # awk NR<=2, not head: with pipefail the SIGPIPE to sort would end the task with exit 141
++            awk '/^>/{if(n)print l"\\t"n; n=substr(\$1,2); l=0; next}{l+=length(\$0)} END{print l"\\t"n}' \$fa | sort -k1,1nr -k2,2 | awk 'NR<=2{print \$2}' > \$seed
++        fi
++    else
++        echo "WARN: COMEBin marker pre-step failed; COMEBin runs its own marker step" >&2
++        rm -f \$fa.frag.* \$fa.bacar_marker.hmmout \$seed
++    fi
++    """
++        : ''
+     """
+     ${setup_contigs}
++${seed_fallback}
+ 
+     run_comebin.sh \\
+         -t ${task.cpus} \\
+@@ -51,11 +85,12 @@
+ 
+     mv comebin_res ${prefix}
+ 
+-    gzip ${prefix}/comebin_res_bins/*.fa
+-
+-    # avoid file name collisions
+-    for filename in ${prefix}/comebin_res_bins/*.fa.gz; do
+-        mv "\${filename}" "${prefix}/comebin_res_bins/${prefix}.\$(basename \${filename})"
++    # no bin >= 200 kb is a valid result (small or fragmented assemblies): finish without bins
++    shopt -s nullglob
++    # gzip, and add the sample prefix to avoid file name collisions
++    for filename in ${prefix}/comebin_res_bins/*.fa; do
++        gzip "\${filename}"
++        mv "\${filename}.gz" "${prefix}/comebin_res_bins/${prefix}.\$(basename \${filename}).gz"
+     done
+ 
+     # clean up
+
+'modules/nf-core/comebin/runcomebin/environment.yml' is unchanged
+'modules/nf-core/comebin/runcomebin/meta.yml' is unchanged
+'modules/nf-core/comebin/runcomebin/.conda-lock/linux_amd64-bd-818f10a274a0d480_1.txt' is unchanged
+'modules/nf-core/comebin/runcomebin/tests/nextflow.gpu.config' is unchanged
+'modules/nf-core/comebin/runcomebin/tests/main.gpu.nf.test' is unchanged
+'modules/nf-core/comebin/runcomebin/tests/main.gpu.nf.test.snap' is unchanged
+'modules/nf-core/comebin/runcomebin/tests/main.nf.test' is unchanged
+'modules/nf-core/comebin/runcomebin/tests/main.nf.test.snap' is unchanged
+'modules/nf-core/comebin/runcomebin/tests/nextflow.config' is unchanged
+************************************************************
