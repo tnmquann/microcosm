@@ -451,6 +451,12 @@
                     "type": "integer",
                     "default": -1,
                     "description": "Set a fixed number of CPUs for SPAdes when >= 0"
+                },
+                "save_spades_graph": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "SPAdes: also publish the simplified assembly graph and the contig/scaffold paths",
+                    "help_text": "Writes assembly_graph_after_simplification.gfa.gz, contigs.paths.gz and scaffolds.paths.gz (gzipped by a separate small task) into Assembly/SPAdes/<sample>/, next to the contigs, scaffolds, assembly graph, log and params.txt."
                 }
             }
         },

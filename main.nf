@@ -65,6 +65,7 @@ params {
     run_gunc: Boolean = false
     save_amrfinderplus_db: Boolean = true
     save_assembly_mapped_reads: Boolean = true
+    save_spades_graph: Boolean = true
     save_bakta_db: Boolean = true
     save_bin_annotations: Boolean = true
     save_busco_db: Boolean = false

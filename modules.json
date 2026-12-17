@@ -230,6 +230,11 @@
             "git_sha": "f161a9d0637622b4161f1782f87b85bcc53e6c23",
             "installed_by": ["modules"]
           },
+          "pigz/compress": {
+            "branch": "master",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+            "installed_by": ["modules"]
+          },
           "plasmidfinder": {
             "branch": "master",
             "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
@@ -315,7 +320,8 @@
           "spades": {
             "branch": "master",
             "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
-            "installed_by": ["modules"]
+            "installed_by": ["modules"],
+            "patch": "modules/nf-core/spades/spades.diff"
           },
           "sylph/profile": {
             "branch": "master",
