@@ -15,7 +15,7 @@
 <a href="https://github.com/tnmquann/microcosm/wiki/Quick-start"><b>Quick start</b></a> ·
 <a href="https://github.com/tnmquann/microcosm/wiki"><b>Documentation</b></a> ·
 <a href="https://github.com/tnmquann/microcosm/wiki/microcosm-cookbook"><b>Cookbook</b></a> ·
-<a href="https://github.com/tnmquann/microcosm/releases/tag/2.0.1"><b>Release notes</b></a> ·
+<a href="https://github.com/tnmquann/microcosm/releases/tag/2.0.2"><b>Release notes</b></a> ·
 <a href="https://github.com/tnmquann/microcosm/issues"><b>Report an issue</b></a>
 </p>
 
@@ -30,7 +30,7 @@ typing / AMR layer, and summarises every run in one MultiQC report. It is built 
 [nf-core/mag](https://nf-co.re/mag/latest/) and [SOMA](https://github.com/ukhsa-collaboration/SOMA).
 
 > [!NOTE]
-> **microcosm 2.0.1** (patch of 2.0.0, the first release under the new name) needs **Nextflow ≥ 26.04**.
+> **microcosm 2.0.2** (second patch of 2.0.0, the first release under the new name) needs **Nextflow ≥ 26.04**. It updates the binning tools and puts SPAdes files in one folder per sample; see the [changelog](CHANGELOG.md).
 > Coming from metaflow 1.x? Read [Upgrading from metaflow 1.x](#upgrading-from-metaflow-1x).
 
 <table>
@@ -132,14 +132,14 @@ typing / AMR layer, and summarises every run in one MultiQC report. It is built 
 | | |
 |:---|:---|
 | **Workflow engine** | Nextflow **≥ 26.04.0** (strict syntax), Java 17+ |
-| **Software** | one profile: `singularity`, `apptainer`, `docker` or `conda`; add `gpu` (e.g. `docker,gpu`) for COMEBin / SemiBin2 on GPU |
+| **Software** | one profile: `singularity`, `apptainer`, `docker` or `conda`; GPU (COMEBin, SemiBin2, VAMB): add `gpu` (e.g. `docker,gpu`) and set `process { withLabel: process_gpu { accelerator = 1 } }` in a `-c` config |
 | **System** | Linux or macOS (Windows through WSL) |
 | **Memory** | 32 GB for MEGAHIT; up to 128 GB for metaSPAdes and GTDB-Tk |
 | **Disk** | ≥ 256 GB for databases, environments and work files |
 
 ```bash
-nextflow pull tnmquann/microcosm -r 2.0.1
-nextflow run tnmquann/microcosm -r 2.0.1 --help
+nextflow pull tnmquann/microcosm -r 2.0.2
+nextflow run tnmquann/microcosm -r 2.0.2 --help
 ```
 
 | Database | Who gets it |
@@ -194,7 +194,7 @@ sty1,genomes/sty1.fasta.gz,d__Bacteria;...;s__Salmonella enterica
 <summary><b>Read-based profiling</b>: who is in my samples, and which AMR genes are in the reads?</summary>
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.2 -profile singularity \
     --input samples.csv --outdir project_A --enable_readbase \
     --sourmash_database /db/gtdb-rs226-reps.k31.rocksdb --sourmash_taxonomy_csv /db/gtdb-rs226.lineages.csv \
     --yacht_database /db/yacht_rs226_k31.json \
@@ -206,7 +206,7 @@ nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
 <summary><b>Read-based profiling with sylph</b></summary>
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.2 -profile singularity \
     --input samples.csv --outdir project_A_sylph --enable_readbase --readbased_taxotools sylph \
     --sylph_database /db/gtdb-r226-c200-dbv2.syl2db \
     --enable_sylphtax --sylph_taxonomy /db/gtdb_r226_metadata.tsv.gz
@@ -217,7 +217,7 @@ nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
 <summary><b>Genome-resolved analysis + typing and AMR of the bacterial bins</b></summary>
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.2 -profile singularity \
     --input samples.csv --outdir project_B \
     --sourmash_database /db/gtdb-rs226-k51.rocksdb --sourmash_ksize 51 --sourmash_taxonomy_csv /db/gtdb-rs226.lineages.csv \
     --binqc_tool checkm2,busco --run_gunc --enable_bacterial_downstream
@@ -228,7 +228,7 @@ nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
 <summary><b>Typing and AMR of your own genome FASTA files</b> (classified with GTDB-Tk)</summary>
 
 ```bash
-nextflow run tnmquann/microcosm -r 2.0.1 -profile singularity \
+nextflow run tnmquann/microcosm -r 2.0.2 -profile singularity \
     --genome_input genomes.csv --outdir project_C \
     --bin_classifier gtdbtk --gtdbtk_db /db/gtdbtk/release226
 ```
@@ -342,8 +342,8 @@ Without `--enable_readbase`, microcosm assembles, maps, bins and characterises t
 | Assembly | MEGAHIT **and** metaSPAdes | `--skip_megahit`, `--skip_spades` |
 | Read mapping (once, shared by contig coverage and binning) | Bowtie2 | `--binprepare_mappertool bwamem2` |
 | Contig annotation | Pyrodigal | `--annotation_tool prokka` |
-| Binning | MetaBAT2, MaxBin2, COMEBin, SemiBin2 | binner switches ([Parameters](https://github.com/tnmquann/microcosm/wiki/Parameters#binning-options)) |
-| Refinement | Binette | `--refine_tool dastool` |
+| Binning | MetaBAT2 2.18, MaxBin2 2.2.7, COMEBin 1.1.0, SemiBin2 2.6.2 (CONCOCT 1.1.0 and VAMB 5.0.4 off by default) | binner switches ([Parameters](https://github.com/tnmquann/microcosm/wiki/Parameters#binning-options)) |
+| Refinement | Binette 1.4.1 | `--refine_tool dastool` (DAS Tool 1.1.7) |
 | Bin QC | CheckM2 | `--binqc_tool checkm2,checkm,busco`, `--run_gunc` |
 | Bin annotation | Prokka | `--bin_annotation_tool bakta` |
 | Bin classification | sourmash | `--bin_classifier gtdbtk --gtdbtk_db <R226>` |
@@ -505,9 +505,10 @@ outdir/
 ├── Trimming/
 ├── Assembly/
 │   ├── MEGAHIT/
-│   │   └── QC/
-│   └── SPAdes/
-│       └── QC/
+│   ├── SPAdes/
+│   │   └── <sample>/   # contigs, scaffolds, graphs, paths, log, params.txt
+│   ├── QC-MEGAHIT/     # MetaQUAST, one folder per sample
+│   └── QC-SPAdes/
 ├── Binning/
 │   ├── Annotation/
 │   │   ├── Prokka/
