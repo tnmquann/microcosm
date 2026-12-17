@@ -25,6 +25,11 @@
             "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
             "installed_by": ["modules"]
           },
+          "binette": {
+            "branch": "master",
+            "git_sha": "30efc8f211043dee7b3c3ebc6c87cac00b44ffc4",
+            "installed_by": ["modules"]
+          },
           "bowtie2/align": {
             "branch": "master",
             "git_sha": "a0961c41021561ac7cf139f86bd7812a2f99e994",

@@ -9,7 +9,7 @@ include { DASTOOL_FASTATOCONTIG2BIN as FASTATOCONTIG2BIN_COMEBIN  } from '../../
 include { DASTOOL_FASTATOCONTIG2BIN as FASTATOCONTIG2BIN_SEMIBIN  } from '../../../modules/nf-core/dastool/fastatocontig2bin/main.nf'
 include { DASTOOL_FASTATOCONTIG2BIN as FASTATOCONTIG2BIN_VAMB     } from '../../../modules/nf-core/dastool/fastatocontig2bin/main.nf'
 include { DASTOOL_DASTOOL                                         } from '../../../modules/nf-core/dastool/dastool/main.nf'
-include { BINETTE_BINETTE                                         } from '../../../modules/local/binette/binette/main.nf'
+include { BINETTE                                                 } from '../../../modules/nf-core/binette/main.nf'
 include { RENAME_PREBINREFINE                                     } from '../../../modules/local/rename/prebinrefine/main.nf'
 include { RENAME_POSTBINREFINE                                    } from '../../../modules/local/rename/postbinrefine/main.nf'
 
@@ -129,18 +129,18 @@ workflow BINNING_REFINEMENT {
             .map { _key, meta, assembly, contig2bin_files ->
                 def meta_new = meta.clone()
                 meta_new.binrefine = 'Binette'
-                meta_new.input_mode = 'contig2bin_tables'
-                [meta_new, assembly, contig2bin_files, []]
+                // nf-core BINETTE: [meta, contig2bin tables, bin dirs, contigs, proteins]
+                [meta_new, contig2bin_files, [], assembly, []]
             }
 
-        BINETTE_BINETTE(
+        BINETTE(
             ch_input_for_binette,
-            ch_checkm2_db
+            ch_checkm2_db.map { db -> [[id: 'checkm2_db'], db] }.first()
         )
-        ch_versions = ch_versions.mix(BINETTE_BINETTE.out.versions)
+        ch_versions = ch_versions.mix(BINETTE.out.versions_binette)
 
-        // Process Binette outputs
-        ch_refined_output = BINETTE_BINETTE.out.bins
+        // Binette bins (<assembler>-BinetteRefined-<id>_bin<N>.fa.gz) are decompressed by RENAME_POSTBINREFINE
+        ch_refined_output = BINETTE.out.final_bins
             .map { meta, bins ->
                 def meta_refined = meta.clone()
                 meta_refined.binrefine = 'Binette'
