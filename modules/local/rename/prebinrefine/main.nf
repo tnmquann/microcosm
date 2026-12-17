@@ -19,11 +19,12 @@ process RENAME_PREBINREFINE {
     if [ -n "${bins}" ]
     then
         for bin in ${bins}; do
-            if [[ \${bin} =~ ${meta.assembler}-${meta.binner}-${meta.id}.([_[:alnum:]]+).fa ]]; then
+            # .fa (MetaBAT2, MaxBin2, COMEBin, SemiBin2, CONCOCT) or .fna (VAMB)
+            if [[ \${bin} =~ ${meta.assembler}-${meta.binner}-${meta.id}.([_[:alnum:]]+).fn?a ]]; then
                 num=\${BASH_REMATCH[1]}
                 mv \${bin} ${meta.assembler}-${meta.binner}Refined-${meta.id}.\${num}.fa.gz
             else
-                echo "ERROR: the bin filename \${bin} does not match the expected format '${meta.assembler}-${meta.binner}-${meta.id}.([_[:alnum:]]+).fa.gz'!"
+                echo "ERROR: the bin filename \${bin} does not match the expected format '${meta.assembler}-${meta.binner}-${meta.id}.([_[:alnum:]]+).f(n)a.gz'!"
                 exit 1
             fi
         done

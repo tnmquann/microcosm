@@ -31,6 +31,9 @@ process METABAT2_METABAT2 {
     def clean_depth = depth.toString() - ~/\.gz$/
     def decompress_depth = depth && depth.toString() != clean_depth ? "gzip -d -f ${depth}" : ""
     def depth_input = depth ? "-a ${clean_depth}" : ""
+    // microcosm patch (2.0.2): MetaBAT2 2.18 writes the memberships to <prefix>.MemberMatrix.txt (2.17: <prefix>) and adds
+    // "<TAB>total_depth=...<TAB>sample_depths=..." to bin FASTA headers; keep the contig id only, as 2.17 wrote it, because
+    // DAS Tool Fasta_to_Contig2Bin.sh, Binette and Tiara read the whole header line as the contig name.
     """
     ${decompress_depth}
 
@@ -42,7 +45,13 @@ process METABAT2_METABAT2 {
         --saveCls \\
         -o ${prefix}
 
-    gzip -cn ${prefix} > ${prefix}.tsv.gz
+    if [ -f ${prefix}.MemberMatrix.txt ]; then
+        gzip -cn ${prefix}.MemberMatrix.txt > ${prefix}.tsv.gz
+    else
+        gzip -cn ${prefix} > ${prefix}.tsv.gz
+    fi
+    # header = contig id only
+    find . -maxdepth 1 -name "*.fa" -type f -exec sed -i '/^>/s/[[:space:]].*//' {} +
     find . -maxdepth 1 -name "*.fa" -type f | xargs -t -n 1 bgzip -@ ${task.cpus}
     """
 
