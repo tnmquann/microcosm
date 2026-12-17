@@ -627,6 +627,25 @@
                     "default": 1,
                     "description": "Random seed for MetaBAT2"
                 },
+                "concoct_chunksize": {
+                    "type": "integer",
+                    "default": 10000,
+                    "minimum": 100,
+                    "description": "CONCOCT: length of the pieces contigs are cut into before binning (cut_up_fasta.py -c)",
+                    "help_text": "Fewer, longer pieces keep the CONCOCT clustering step short; short overlapping pieces (e.g. -c 1999 -o 1900) multiply the number of pieces and the runtime several times. 10000 with no overlap is the setting of the CONCOCT usage example."
+                },
+                "concoct_overlap": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "description": "CONCOCT: overlap between consecutive pieces (cut_up_fasta.py -o)",
+                    "help_text": "Must be smaller than --concoct_chunksize."
+                },
+                "concoct_merge_last": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "CONCOCT: merge the last, shorter piece of each contig into the previous one (cut_up_fasta.py --merge_last)"
+                },
                 "semibin_environment": {
                     "type": "string",
                     "default": "human_gut",

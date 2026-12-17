@@ -1,0 +1,32 @@
+Changes in component 'nf-core/metabat2/jgisummarizebamcontigdepths'
+Changes in 'metabat2/jgisummarizebamcontigdepths/main.nf':
+--- modules/nf-core/metabat2/jgisummarizebamcontigdepths/main.nf
++++ modules/nf-core/metabat2/jgisummarizebamcontigdepths/main.nf
+@@ -6,9 +6,10 @@
+     label 'process_medium'
+ 
+     conda "${moduleDir}/environment.yml"
++    // microcosm patch (2.0.2): MetaBAT2 2.18 (latest release; nf-core pins 2.17)
+     container "${workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
+-        ? 'https://depot.galaxyproject.org/singularity/metabat2:2.17--hd498684_0'
+-        : 'quay.io/biocontainers/metabat2:2.17--hd498684_0'}"
++        ? 'https://depot.galaxyproject.org/singularity/metabat2:2.18--h38e344b_2'
++        : 'quay.io/biocontainers/metabat2:2.18--h38e344b_2'}"
+ 
+     input:
+     tuple val(meta), path(bam), path(bai)
+
+Changes in 'metabat2/jgisummarizebamcontigdepths/environment.yml':
+--- modules/nf-core/metabat2/jgisummarizebamcontigdepths/environment.yml
++++ modules/nf-core/metabat2/jgisummarizebamcontigdepths/environment.yml
+@@ -4,4 +4,4 @@
+   - conda-forge
+   - bioconda
+ dependencies:
+-  - bioconda::metabat2=2.17
++  - bioconda::metabat2=2.18
+
+'modules/nf-core/metabat2/jgisummarizebamcontigdepths/meta.yml' is unchanged
+'modules/nf-core/metabat2/jgisummarizebamcontigdepths/tests/main.nf.test' is unchanged
+'modules/nf-core/metabat2/jgisummarizebamcontigdepths/tests/main.nf.test.snap' is unchanged
+************************************************************
