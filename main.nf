@@ -51,6 +51,8 @@ params {
     fastp_save_merged: Boolean = false
     fastp_save_trimmed_fail: Boolean = false
     gtdbtk_pplacer_scratch: Boolean = true
+    comebin_save_embeddings: Boolean = false
+    comebin_seed_fallback: Boolean = true
     concoct_merge_last: Boolean = true
     gunc_save_db: Boolean = false
     help: Boolean = false

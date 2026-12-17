@@ -653,6 +653,18 @@
                     "description": "VAMB: minimum bin size (bp) written as a FASTA bin (--minfasta)",
                     "help_text": "MetaBAT2, SemiBin2 and COMEBin write only bins of at least 200 kb. With a value of 1 (2.0.1), VAMB wrote every cluster as a bin: thousands of small bins per sample that then went through refinement and bin QC."
                 },
+                "comebin_seed_fallback": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "COMEBin: seed with the two longest contigs when the marker gene seed step finds no seeds",
+                    "help_text": "COMEBin picks its initial number of clusters from contigs that carry single-copy marker genes. When one genome dominates a sample, each marker sits on one contig, no seed set can be made and COMEBin 1.1.0 stops (1.0.4 produced no bins). With this option microcosm makes the seed file before COMEBin runs and, in that case only, uses the two longest contigs as seeds. Applies with the default COMEBin contig length cutoff."
+                },
+                "comebin_save_embeddings": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "COMEBin: publish the contig embeddings (embeddings.npy, covembeddings.npy, embedding_ids.txt)",
+                    "help_text": "The embeddings are large NumPy files written in Binning/COMEBin/embeddings/<sample>/. COMEBin 1.1.0 writes .npy files instead of the .tsv files of 1.0.4."
+                },
                 "semibin_environment": {
                     "type": "string",
                     "default": "human_gut",
