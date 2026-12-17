@@ -3,7 +3,8 @@ nextflow.enable.dsl = 2
 
 include { MICROCOSM } from './workflow/microcosm'
 
-// Typed declarations for the non-string params (defaults live in conf/*.config, which win).
+// Typed declarations for the non-string params, plus string params added or changed since 2.0.2
+// (defaults live in conf/*.config, which win).
 // With the strict syntax (NXF_SYNTAX_PARSER=v2) undeclared CLI values reach scripts as
 // strings, so `--skip_binqc false` was the truthy string "false"; the types convert them.
 params {
@@ -116,6 +117,7 @@ params {
     refine_bins_dastool_threshold: Float = 0.5
     virulencefinder_min_coverage: Float = 0.6
     virulencefinder_min_identity: Float = 0.9
+    gunc_database_type: String = 'progenomes_2.1'
     annotation_bakta_mincontiglen: Integer = 1
     annotation_bakta_translationtable: Integer = 11
     annotation_prokka_coverage: Integer = 80

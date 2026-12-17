@@ -775,9 +775,10 @@
                 },
                 "gunc_database_type": {
                     "type": "string",
-                    "default": "progenomes",
-                    "description": "GUNC database type",
-                    "enum": ["progenomes", "gtdb"]
+                    "default": "progenomes_2.1",
+                    "description": "GUNC database to download when --gunc_db is not set",
+                    "help_text": "Names accepted by `gunc download_db -db` (GUNC 1.1.0). The 2.0.1 values `progenomes` and `gtdb` are deprecated aliases for `progenomes_2.1` and `gtdb_95`.",
+                    "enum": ["progenomes_2.1", "progenomes_3", "gtdb_95", "gtdb_214", "progenomes", "gtdb"]
                 },
                 "gunc_save_db": {
                     "type": "boolean",
@@ -1335,8 +1336,7 @@
                     "items": {
                         "type": "string"
                     },
-                    "default": ["work", "intermediate_files", ".nextflow*", ".command.*", "process_tmp"],
-                    "description": "List of file/directory patterns to clean up when cleanup is enabled"
+                    "description": "List of file/directory patterns to clean up when cleanup is enabled (not used by the pipeline; kept for params-file compatibility)"
                 },
                 "email": {
                     "type": "string",
