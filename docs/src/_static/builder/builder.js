@@ -557,7 +557,8 @@
       summary: function () {
         return [!on('skip_megahit') ? 'MEGAHIT' : null, !on('skip_spades') ? 'metaSPAdes' : null].filter(Boolean).join(' + ');
       },
-      params: [always('skip_megahit'), always('skip_spades'), always('skip_quast')],
+      params: [always('skip_megahit'), always('skip_spades'), always('skip_quast'),
+        cond('save_spades_graph', function () { return !on('skip_spades'); })],
       adv: ['assembly_options'],
       render: renderAssembly
     },
@@ -589,6 +590,12 @@
         cond('skip_metabat2', binningOn), cond('skip_maxbin2', binningOn), cond('skip_comebin', binningOn),
         cond('skip_semibin', binningOn), cond('skip_concoct', binningOn), cond('skip_vamb', binningOn),
         cond('semibin_environment', function () { return binningOn() && !on('skip_semibin'); }),
+        cond('comebin_seed_fallback', function () { return binnerOn('comebin'); }),
+        cond('comebin_save_embeddings', function () { return binnerOn('comebin'); }),
+        cond('concoct_chunksize', function () { return binnerOn('concoct'); }),
+        cond('concoct_overlap', function () { return binnerOn('concoct'); }),
+        cond('concoct_merge_last', function () { return binnerOn('concoct'); }),
+        cond('vamb_minfasta', function () { return binnerOn('vamb'); }),
         cond('binprepare_mappertool', asm)],
       adv: ['binning_options'],
       advTest: binningOn,
@@ -720,6 +727,7 @@
     ['seqsero2', 'SeqSero2', 'Salmonella serotype, second opinion'], ['genotyphi', 'GenoTyphi', 'S. Typhi genotype'], ['paratype', 'Paratype', 'S. Paratyphi A genotype'],
     ['amrfinderplus', 'AMRFinderPlus', 'NCBI reference; genes and point mutations'], ['abricate', 'ABRicate', 'quick screen'], ['rgi', 'RGI', 'CARD resistance models'],
     ['resfinder', 'ResFinder', 'acquired genes, mutations, disinfectants'], ['deeparg', 'DeepARG', 'finds distant, novel genes'], ['argnorm', 'ARGnorm', 'puts all results on one drug-class scale']];
+  function binnerOn(b) { return binningOn() && !on('skip_' + b); }
   function qcTool(t) { return binningOn() && !on('skip_binqc') && binqcTools().indexOf(t) >= 0; }
   function bakta() { return binningOn() && !on('skip_bin_annotation') && get('bin_annotation_tool') === 'bakta'; }
   function paratype() { return tool('paratype') && !on('skip_sistr'); }
@@ -992,6 +1000,10 @@
     ], 'Each assembler gives its own contigs and genomes, so you can compare them. On a small machine keep MEGAHIT only.')];
     if (on('skip_megahit') && on('skip_spades')) out.push(note('error', 'Keep at least one assembler.'));
     out.push(paramToggle('skip_quast', 'Report how good each assembly is?', 'Contig lengths, N50 and totals, to compare samples and assemblers. Uses QUAST.', true));
+    if (!on('skip_spades') && supported('save_spades_graph')) {
+      out.push(paramToggle('save_spades_graph', 'Keep the metaSPAdes assembly graph?',
+        'The simplified assembly graph and the paths of contigs and scaffolds through it, for graph viewers such as Bandage. Turn off to save space.'));
+    }
     return out;
   }
 
@@ -1027,6 +1039,23 @@
     if (BINNERS.every(function (b) { return on('skip_' + b[0]); })) out.push(note('error', 'Keep at least one binner.'));
     if (!on('skip_semibin')) {
       out.push(textInput('semibin_environment', { label: 'What kind of sample is it? (SemiBin2 model)', help: 'A SemiBin2 pre-trained model: human_gut, dog_gut, ocean, soil, cat_gut, human_oral, mouse_gut, pig_gut, built_environment, wastewater, chicken_caecum or global.' }));
+    }
+    if (!on('skip_comebin') && supported('comebin_seed_fallback')) {
+      out.push(section('COMEBin', [
+        paramToggle('comebin_seed_fallback', 'Still bin samples dominated by one genome?',
+          'COMEBin starts from contigs with marker genes; when one genome dominates it finds none and gives no bins. With this on, the two longest contigs are used instead and a warning is logged.'),
+        paramToggle('comebin_save_embeddings', 'Keep the contig embeddings?',
+          'embeddings.npy, covembeddings.npy and embedding_ids.txt, for your own clustering or plots.')]));
+    }
+    if (!on('skip_concoct') && supported('concoct_chunksize')) {
+      out.push(section('CONCOCT', [h('div', { class: 'mcb-grid' },
+        numberInput('concoct_chunksize', { label: 'Cut contigs into pieces of (bp)', min: 100, step: 1, help: 'CONCOCT bins pieces of contigs; shorter pieces give more data points and a slower run.' }),
+        numberInput('concoct_overlap', { label: 'Overlap between pieces (bp)', min: 0, step: 1, help: 'Must be smaller than the piece length.' })),
+        paramToggle('concoct_merge_last', 'Join the short last piece of each contig to the piece before it?', 'Avoids tiny pieces at contig ends.')]));
+    }
+    if (!on('skip_vamb') && supported('vamb_minfasta')) {
+      out.push(numberInput('vamb_minfasta', { label: 'Smallest VAMB bin to keep (bp)', min: 1, step: 1,
+        help: 'Smaller clusters are not written as bins. 200000 matches the other binners; lower it to keep smaller bins.' }));
     }
     out.push(paramSeg('binprepare_mappertool', 'Read mapper (measures how deeply each contig is covered)', [{ value: 'bowtie2', label: 'Bowtie2' }, { value: 'bwamem2', label: 'BWA-MEM2' }],
       'Coverage is what lets binners group contigs of the same organism. Reads are mapped once and shared by all steps.'));
