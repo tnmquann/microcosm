@@ -1,102 +1,93 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
+"""Split the unbinned contigs of one binner into files for downstream analysis.
 
-## Originally written by Daniel Straub and Sabrina Krakau and released
-## under the MIT license.
-## See git repository (https://github.com/nf-core/mag) for full license text.
+Usage: split_fasta.py <unbinned.fa[.gz]> <min_length_unbinned_contigs> <max_unbinned_contigs> <min_contig_size>
 
-# USAGE: ./split_fasta.py <*.unbinned.fa(.gz)> <min_length_unbinned_contigs> <max_unbinned_contigs> <min_contig_size>
+For an input <base>.fa[.gz] (extensions .fa, .fasta, .fna, optionally gzipped) it writes:
+  <base>.<N>.fa      one file per long contig: contigs >= min_length_unbinned_contigs, longest first, at most
+                     max_unbinned_contigs files (N = 1, 2, ...)
+  <base>.pooled.fa   long contigs beyond max_unbinned_contigs, plus contigs >= min_contig_size
+  <base>.remaining.fa  contigs < min_contig_size
+pooled and remaining are always written (possibly empty). Standard library only.
+"""
 
-import pandas as pd
 import gzip
-from sys import argv
-from Bio import SeqIO
-from Bio.Seq import Seq
-from Bio.SeqRecord import SeqRecord
-from Bio.Alphabet import generic_dna
-import os
 import re
+import sys
+from pathlib import Path
 
-# Input
-input_file = argv[1]
-length_threshold = int(argv[2])
-max_sequences = int(argv[3])
-min_length_to_retain_contig = int(argv[4])
+FASTA_SUFFIX = re.compile(r"\.(fasta|fa|fna)$")
+LINE_WIDTH = 60
 
-# Base name for file output
-if input_file.endswith(".gz"):
-    rm_ext = input_file.replace(".gz", "")
-    out_base = out_base = re.sub(r"\.fasta$|\.fa$|\.fna$", "", rm_ext)
-else:
-    out_base = re.sub(r"\.fasta$|\.fa$|\.fna$", "", input_file)
 
-# Data structures to separate and store sequences
-df_above_threshold = pd.DataFrame(columns=["id", "seq", "length"])
-pooled = []
-remaining = []
-
-if input_file.endswith(".gz"):
-    with gzip.open(input_file, "rt") as f:
-        fasta_sequences = SeqIO.parse(f, "fasta")
-
-        for fasta in fasta_sequences:
-            name, sequence = fasta.id, str(fasta.seq)
-            length = len(sequence)
-
-            # store each sequence above threshold together with its length into df
-            if length >= length_threshold:
-                df_above_threshold = df_above_threshold.append(
-                    {"id": name, "seq": sequence, "length": length}, ignore_index=True
-                )
-            # contigs to retain and pool
-            elif length >= min_length_to_retain_contig:
-                pooled.append(
-                    SeqRecord(Seq(sequence, generic_dna), id=name, description="")
-                )
-            # remaining sequences
+def read_fasta(path):
+    """Yield (identifier, sequence) pairs; the identifier is the header up to the first whitespace."""
+    opener = gzip.open if str(path).endswith(".gz") else open
+    name, chunks = None, []
+    with opener(path, "rt") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            if line.startswith(">"):
+                if name is not None:
+                    yield name, "".join(chunks)
+                fields = line[1:].split()
+                name, chunks = (fields[0] if fields else ""), []
             else:
-                remaining.append(
-                    SeqRecord(Seq(sequence, generic_dna), id=name, description="")
-                )
-else:
-    with open(input_file) as f:
-        fasta_sequences = SeqIO.parse(f, "fasta")
+                chunks.append(line)
+    if name is not None:
+        yield name, "".join(chunks)
 
-        for fasta in fasta_sequences:
-            name, sequence = fasta.id, str(fasta.seq)
-            length = len(sequence)
 
-            # store each sequence above threshold together with its length into df
-            if length >= length_threshold:
-                df_above_threshold = df_above_threshold.append(
-                    {"id": name, "seq": sequence, "length": length}, ignore_index=True
-                )
-            # contigs to retain and pool
-            elif length >= min_length_to_retain_contig:
-                pooled.append(
-                    SeqRecord(Seq(sequence, generic_dna), id=name, description="")
-                )
-            # remaining sequences
-            else:
-                remaining.append(
-                    SeqRecord(Seq(sequence, generic_dna), id=name, description="")
-                )
+def write_fasta(path, records):
+    with open(path, "w") as out:
+        for name, seq in records:
+            out.write(f">{name}\n")
+            for start in range(0, len(seq), LINE_WIDTH):
+                out.write(seq[start:start + LINE_WIDTH] + "\n")
 
-# Sort sequences above threshold by length
-df_above_threshold.sort_values(by=["length"], ascending=False, inplace=True)
-df_above_threshold.reset_index(drop=True, inplace=True)
 
-# Write `max_sequences` longest sequences (above threshold) into separate files, add remainder to pooled
-for index, row in df_above_threshold.iterrows():
-    if index + 1 <= max_sequences:
-        print("write " + out_base + "." + str(index + 1) + ".fa")
-        out = SeqRecord(Seq(row["seq"], generic_dna), id=row["id"], description="")
-        SeqIO.write(out, out_base + "." + str(index + 1) + ".fa", "fasta")
-    else:
-        pooled.append(
-            SeqRecord(Seq(row["seq"], generic_dna), id=row["id"], description="")
-        )
+def output_base(path):
+    name = str(path)
+    if name.endswith(".gz"):
+        name = name[:-3]
+    return FASTA_SUFFIX.sub("", name)
 
-print("write " + out_base + ".pooled.fa")
-SeqIO.write(pooled, out_base + ".pooled.fa", "fasta")
-print("write " + out_base + ".remaining.fa")
-SeqIO.write(remaining, out_base + ".remaining.fa", "fasta")
+
+def split_contigs(records, min_long, max_files, min_keep):
+    """Return (long contigs kept as single files, pooled, remaining), keeping input order inside each group."""
+    long_contigs, pooled, remaining = [], [], []
+    for name, seq in records:
+        if len(seq) >= min_long:
+            long_contigs.append((name, seq))
+        elif len(seq) >= min_keep:
+            pooled.append((name, seq))
+        else:
+            remaining.append((name, seq))
+    # longest first; ties keep the input order (sorted is stable)
+    long_contigs = sorted(long_contigs, key=lambda rec: len(rec[1]), reverse=True)
+    singles = long_contigs[:max_files]
+    pooled.extend(long_contigs[max_files:])
+    return singles, pooled, remaining
+
+
+def main(argv):
+    if len(argv) != 5:
+        sys.exit(__doc__)
+    fasta = Path(argv[1])
+    min_long, max_files, min_keep = int(argv[2]), int(argv[3]), int(argv[4])
+    base = output_base(fasta)
+    singles, pooled, remaining = split_contigs(read_fasta(fasta), min_long, max_files, min_keep)
+    for number, record in enumerate(singles, start=1):
+        target = f"{base}.{number}.fa"
+        print(f"write {target}")
+        write_fasta(target, [record])
+    for label, group in (("pooled", pooled), ("remaining", remaining)):
+        target = f"{base}.{label}.fa"
+        print(f"write {target}")
+        write_fasta(target, group)
+
+
+if __name__ == "__main__":
+    main(sys.argv)

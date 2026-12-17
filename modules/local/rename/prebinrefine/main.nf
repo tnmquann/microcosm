@@ -34,4 +34,14 @@ process RENAME_PREBINREFINE {
         coreutils: \$(echo \$(mv --version 2>&1) | sed 's/^.*(GNU coreutils) //; s/ Copyright.*\$//')
     END_VERSIONS
     """
+
+    stub:
+    """
+    touch ${meta.assembler}-${meta.binner}Refined-${meta.id}.1.fa.gz
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        coreutils: 9.5
+    END_VERSIONS
+    """
 }

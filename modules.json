@@ -99,7 +99,8 @@
           "concoct/cutupfasta": {
             "branch": "master",
             "git_sha": "76c80b23c084f1ab185e0541b8844455f47e091d",
-            "installed_by": ["fasta_binning_concoct"]
+            "installed_by": ["fasta_binning_concoct"],
+            "patch": "modules/nf-core/concoct/cutupfasta/concoct-cutupfasta.diff"
           },
           "concoct/extractfastabins": {
             "branch": "master",

@@ -40,11 +40,14 @@ process CONCOCT_CUTUPFASTA {
 
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
+    // microcosm patch (2.0.2): the stub also writes the BED file when one is requested (FASTA_BINNING_CONCOCT joins on it)
+    def touch_bed = bed ? "touch ${prefix}.bed" : ""
     if ("${fasta}" == "${prefix}.fasta") {
         error("Input and output names are the same, set prefix in module configuration to disambiguate!")
     }
     """
     touch ${prefix}.fasta
+    ${touch_bed}
 
     """
 }

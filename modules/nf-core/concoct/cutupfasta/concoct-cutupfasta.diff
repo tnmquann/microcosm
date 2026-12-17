@@ -1,0 +1,27 @@
+Changes in component 'nf-core/concoct/cutupfasta'
+Changes in 'concoct/cutupfasta/main.nf':
+--- modules/nf-core/concoct/cutupfasta/main.nf
++++ modules/nf-core/concoct/cutupfasta/main.nf
+@@ -40,11 +40,14 @@
+ 
+     stub:
+     def prefix = task.ext.prefix ?: "${meta.id}"
++    // microcosm patch (2.0.2): the stub also writes the BED file when one is requested (FASTA_BINNING_CONCOCT joins on it)
++    def touch_bed = bed ? "touch ${prefix}.bed" : ""
+     if ("${fasta}" == "${prefix}.fasta") {
+         error("Input and output names are the same, set prefix in module configuration to disambiguate!")
+     }
+     """
+     touch ${prefix}.fasta
++    ${touch_bed}
+ 
+     """
+ }
+
+'modules/nf-core/concoct/cutupfasta/environment.yml' is unchanged
+'modules/nf-core/concoct/cutupfasta/meta.yml' is unchanged
+'modules/nf-core/concoct/cutupfasta/.conda-lock/linux_arm64-bd-cf50ef0b976d451c_1.txt' is unchanged
+'modules/nf-core/concoct/cutupfasta/.conda-lock/linux_amd64-bd-7d62fa8e6704b1fe_1.txt' is unchanged
+'modules/nf-core/concoct/cutupfasta/tests/main.nf.test' is unchanged
+'modules/nf-core/concoct/cutupfasta/tests/main.nf.test.snap' is unchanged
+************************************************************

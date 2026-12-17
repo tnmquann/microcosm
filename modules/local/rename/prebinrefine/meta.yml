@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "rename_prebinrefine"
+description: Rename the bins of one binner to <assembler>-<binner>Refined-<id>.<bin>.fa.gz before bin refinement
+keywords:
+  - binning
+  - refinement
+  - rename
+tools:
+  - coreutils:
+      description: GNU core utilities (mv)
+      homepage: https://www.gnu.org/software/coreutils/
+      licence: ["GPL-3.0-or-later"]
+      identifier: ""
+input:
+  - - meta:
+      type: map
+      description: |
+        Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+    - bins:
+        type: file
+        description: Bins named <assembler>-<binner>-<id>.<bin>.fa.gz
+        pattern: "*.fa.gz"
+        ontologies: []
+output:
+  renamed_bins:
+    - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+      - "${meta.assembler}-${meta.binner}Refined-${meta.id}*":
+          type: file
+          description: Renamed bins
+          pattern: "*Refined-*.fa.gz"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+authors:
+  - "@tnmquann"
+maintainers:
+  - "@tnmquann"
