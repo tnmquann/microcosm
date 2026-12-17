@@ -104,9 +104,12 @@ Note that CONCOCT does not output what it considers 'unbinned' contigs, therefor
   - `bins/[assembler]-[binner]-[sample_id]/comebin_res_bins/[assembler]-[binner]-[sample_id].*.fa.gz`: Genome bins retrieved from input assembly.
   - `stats/[assembler]-[binner]-[sample_id]/comebin.log`: COMEBin log file.
   - `stats/[assembler]-[binner]-[sample_id]/comebin_res.tsv`: TSV mapping the output clusters to contigs.
-  - `stats/[assembler]-[binner]-[sample_id]/covembeddings.tsv`: TSV describing the embeddings of the contigs.
-  - `stats/[assembler]-[binner]-[sample_id]/embeddings.tsv`: TSV describing the embeddings of the contigs.
+  - `embeddings/[assembler]-[binner]-[sample_id]/{embeddings.npy,covembeddings.npy,embedding_ids.txt}`: contig embeddings, only with `--comebin_save_embeddings`.
 :::
+
+COMEBin needs marker gene "seed" contigs. In a sample dominated by one genome every single-copy marker sits in one copy, no seed set is found and COMEBin 1.0.4 stopped. With `--comebin_seed_fallback` (default `true`, since 2.0.2) the two longest contigs become the seeds and a `WARN: COMEBin marker seeds: none usable` line is written to the task log. COMEBin 1.1.0 lowers its batch size on its own when fewer than 1024 contigs are longer than 1000 bp.
+
+Assemblies with 100 or fewer contigs longer than 1000 bp stop inside COMEBin (its `max_edges` check). The error is ignored, the sample gets no COMEBin bins and the other binners carry on.
 
 All the files and contigs in these folders will be assessed by QUAST and BUSCO, if the parameter `--postbinning_input` is not set to `refined_bins_only`.
 
@@ -131,15 +134,17 @@ Note that SemiBin2 does not output what it considers 'unbinned' contigs, therefo
 
 :::{dropdown} Output files
 - `Binning/VAMB/`
-  - `bins/[assembler]-[binner]-[sample_id].*.fna.gz`: Genome bins retrieved from input assembly.
-  - `stats/[assembler]-[binner]-[sample_id]-vae*_clusters_metadata.tsv`: TSV describing the metadata of the output bin clusters.
-  - `stats/[assembler]-[binner]-[sample_id]-vae*_clusters_split.tsv`: TSV defining the output bin clusters if binsplitting enabled.
-  - `stats/[assembler]-[binner]-[sample_id]-vae*_clusters_unsplit.tsv`: TSV defining the output bin clusters without binsplitting.
-  - `stats/[assembler]-[binner]-[sample_id]-log.txt`: VAMB log file.
-  - `trainedfiles/[assembler]-[binner]-[sample_id]-latent.npz`: Numpy array of the latent embedding of the contigs.
-  - `trainedfiles/[assembler]-[binner]-[sample_id]-abundance.npz`: Numpy array of the abundance of the contigs.
-  - `trainedfiles/[assembler]-[binner]-[sample_id]-composition.npz`: Numpy array of the kmer composition of the contigs.
+  - `bins/[assembler]-[binner]-[sample_id]/bins/[assembler]-[binner]-[sample_id].*.fna.gz`: Genome bins retrieved from input assembly.
+  - `stats/[assembler]-[binner]-[sample_id]/vae_clusters_metadata.tsv`: TSV describing the metadata of the output bin clusters.
+  - `stats/[assembler]-[binner]-[sample_id]/vae_clusters_split.tsv`: TSV defining the output bin clusters if binsplitting enabled.
+  - `stats/[assembler]-[binner]-[sample_id]/vae_clusters_unsplit.tsv`: TSV defining the output bin clusters without binsplitting.
+  - `stats/[assembler]-[binner]-[sample_id]/log.txt`: VAMB log file.
+  - `trainedfiles/[assembler]-[binner]-[sample_id]/latent.npz`: Numpy array of the latent embedding of the contigs.
+  - `trainedfiles/[assembler]-[binner]-[sample_id]/abundance.npz`: Numpy array of the abundance of the contigs.
+  - `trainedfiles/[assembler]-[binner]-[sample_id]/composition.npz`: Numpy array of the kmer composition of the contigs.
 :::
+
+VAMB writes a cluster as a bin only when it is at least `--vamb_minfasta` bp long (default 200000 since 2.0.2, like the other binners; 2.0.1 wrote every cluster).
 
 Note that VAMB does not output what it considers 'unbinned' contigs, therefore no 'discarded' contigs are produced here. You may still need to do your own manual curation of the resulting bins.
 
@@ -179,11 +184,12 @@ Binette will remove contigs from bins that do not pass additional filtering crit
 :::{dropdown} Output files
 - `Binning/Binette/`
   - `stats/[assembler]-Binette-[sample_id]_final_bins_quality_reports.tsv`: Tab-delimited description with quality and completeness metrics for the refined output bin sets.
-  - `stats/[assembler]-Binette-[sample_id]_input_bins_quality_reports/input_bins_*.[assembler]-[binner]-[sample_id].tsv`: Quality reports for the input bin sets.
-  - `logs/[assembler]-Binette-[sample_id].log`: Log file from Binette run describing the command executed and additional runtime information.
-  - `bins/[assembler]-Binette-[sample_id]-Refined-bin_*.fa`: Refined bins in fasta format.
-  - `unbinned/[assembler]-Binette-[sample_id]-Unbinned-bin_*.fa`: Unbinned contigs from bin refinement in fasta format.
+  - `stats/[assembler]-Binette-[sample_id]_final_contig_to_bin.tsv`: Contig-to-bin table of the refined bins.
+  - `stats/[assembler]-Binette-[sample_id]_input_bins_quality_reports/[assembler]-BinetteRefined-[sample_id].input_bins_*.[assembler]-[binner]-[sample_id].tsv`: Quality reports for the input bin sets.
+  - `bins/[assembler]-BinetteRefined-[sample_id]_bin[N].fa`: Refined bins in fasta format (before 2.0.2: `[assembler]-Binette-[sample_id]-Refined-[Binette bin name].fa`).
 :::
+
+Since 2.0.2 (Binette 1.4.1) the Binette log is not published; it is in the task's `.command.err`.
 
 By default, both the raw bins (and unbinned contigs) from the actual binning methods and the binning refinement with Binette will be used for downstream bin quality control, annotation and taxonomic classification. The parameter `--postbinning_input` can be used to change this behaviour.
 
@@ -320,7 +326,7 @@ Besides the reference files or output files created by CheckM, the following sum
     - `[assembler]-[binner]-[refinement]-[sample_id]/[checkm input file name]/GUNC.progenomes_2.1.maxCSS_level.tsv`: Per sample GUNC output merged with output from [CheckM](#checkm)
 :::
 
-If `--gunc_save_db` is specified, the output directory will also contain the requested database (progenomes, or GTDB) in DIAMOND format.
+If `--gunc_save_db` is specified, the output directory will also contain the requested database in DIAMOND format. `--gunc_database_type` takes GUNC's own names: `progenomes_2.1` (default), `progenomes_3`, `gtdb_95` or `gtdb_214`; the pre-2.0.2 values `progenomes` and `gtdb` are mapped to `progenomes_2.1` and `gtdb_95` with a warning.
 
 :::{dropdown} Output files
 - `Databases/GUNC/`

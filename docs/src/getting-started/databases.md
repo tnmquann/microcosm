@@ -165,7 +165,7 @@ Below are step-by-step guides for manual setup of each supported database. Follo
 
 ### GUNC
 
-- **Option 1:** Let the pipeline setup (do not use `--gunc_db`). Use `--gunc_database_type` to select database type (‘progenomes’ (default), ‘gtdb’) and `--gunc_save_db` to save database.
+- **Option 1:** Let the pipeline setup (do not use `--gunc_db`). Use `--gunc_database_type` to select the database (`progenomes_2.1` (default), `progenomes_3`, `gtdb_95`, `gtdb_214`; the old values `progenomes` and `gtdb` still work, with a warning) and `--gunc_save_db` to save it.
 - **Option 2:** Manual download ([GUNC docs](https://grp-bork.embl-community.io/gunc/usage.html#gunc-download-db)).
 
 ### Bakta

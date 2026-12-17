@@ -73,9 +73,9 @@ outdir/
 ├── Trimming/
 ├── Assembly/
 │   ├── MEGAHIT/
-│   │   └── QC/
+│   ├── QC-MEGAHIT/
+│   ├── QC-SPAdes/
 │   └── SPAdes/
-│       └── QC/
 ├── Binning/
 │   ├── Annotation/
 │   │   ├── Prokka/

@@ -23,9 +23,9 @@ Trimmed (short) reads are assembled with both megahit and SPAdes.
 
 :::{dropdown} Output files
 - `Assembly/MEGAHIT/`
-  - `[sample_id].contigs.fa.gz`: Compressed metagenome assembly in fasta format
-  - `[sample_id].log`: Log file
-  - `QC/[sample_id]/QUAST`: Directory containing QUAST files.
+  - `MEGAHIT-[sample_id].contigs.fa.gz`: Compressed metagenome assembly in fasta format
+  - `MEGAHIT-[sample_id].log`: Log file
+- `Assembly/QC-MEGAHIT/[sample_id]/QUAST/`: QUAST files (see [below](#metagenome-qc-with-quast)).
 :::
 
 ### SPAdes
@@ -33,12 +33,14 @@ Trimmed (short) reads are assembled with both megahit and SPAdes.
 [SPAdes](http://cab.spbu.ru/software/spades/) was originally a single genome assembler that later added support for assembling metagenomes.
 
 :::{dropdown} Output files
-- `Assembly/SPAdes/`
-  - `[sample_id].scaffolds.fa.gz`: Compressed assembled scaffolds in fasta format
-  - `[sample_id].assembly.gfa.gz`: Compressed assembly graph in gfa format
-  - `[sample_id].contigs.fa.gz`: Compressed assembled contigs in fasta format
-  - `[sample_id].spades.log`: Log file
-  - `QC/[sample_id]/QUAST`: Directory containing QUAST files.
+- `Assembly/SPAdes/[sample_id]/` (one folder per sample since 2.0.2)
+  - `SPAdes-[sample_id].contigs.fa.gz`: Compressed assembled contigs in fasta format
+  - `SPAdes-[sample_id].scaffolds.fa.gz`: Compressed assembled scaffolds in fasta format
+  - `SPAdes-[sample_id].assembly.gfa.gz`: Compressed assembly graph in gfa format
+  - `SPAdes-[sample_id].spades.log`: Log file
+  - `params.txt`: SPAdes parameters of the run
+  - `assembly_graph_after_simplification.gfa.gz`, `contigs.paths.gz`, `scaffolds.paths.gz`: simplified assembly graph and the graph paths of contigs and scaffolds (skip with `--save_spades_graph false`)
+- `Assembly/QC-SPAdes/[sample_id]/QUAST/`: QUAST files (see [below](#metagenome-qc-with-quast)).
 :::
 
 ### Metagenome QC with QUAST
@@ -46,7 +48,7 @@ Trimmed (short) reads are assembled with both megahit and SPAdes.
 [QUAST](http://cab.spbu.ru/software/quast/) is a tool that evaluates metagenome assemblies by computing various metrics. The QUAST output is also included in the MultiQC report, as well as in the assembly directories themselves.
 
 :::{dropdown} Output files
-- `Assembly/[assembler]/QC/[sample_id]/QUAST/`
+- `Assembly/QC-[assembler]/[sample_id]/QUAST/` (before 2.0.2: `Assembly/[assembler]/QC/[sample_id]/QUAST/`)
   - `report.*`: QUAST report in various formats, such as html, pdf, tex, tsv, or txt
   - `transposed_report.*`: QUAST report that has been transposed into wide format (tex, tsv, or txt)
   - `quast.log`: QUAST log file
