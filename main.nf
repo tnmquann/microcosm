@@ -131,6 +131,7 @@ params {
     max_cpus: Integer = 25
     concoct_chunksize: Integer = 10000
     concoct_overlap: Integer = 0
+    vamb_minfasta: Integer = 200000
     max_unbinned_contigs: Integer = 100
     metabat_rng_seed: Integer = 1
     min_contig_size: Integer = 1500

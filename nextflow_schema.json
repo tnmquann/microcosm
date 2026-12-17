@@ -646,6 +646,13 @@
                     "default": true,
                     "description": "CONCOCT: merge the last, shorter piece of each contig into the previous one (cut_up_fasta.py --merge_last)"
                 },
+                "vamb_minfasta": {
+                    "type": "integer",
+                    "default": 200000,
+                    "minimum": 1,
+                    "description": "VAMB: minimum bin size (bp) written as a FASTA bin (--minfasta)",
+                    "help_text": "MetaBAT2, SemiBin2 and COMEBin write only bins of at least 200 kb. With a value of 1 (2.0.1), VAMB wrote every cluster as a bin: thousands of small bins per sample that then went through refinement and bin QC."
+                },
                 "semibin_environment": {
                     "type": "string",
                     "default": "human_gut",

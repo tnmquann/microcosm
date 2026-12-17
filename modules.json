@@ -331,7 +331,7 @@
           },
           "vamb/bin": {
             "branch": "master",
-            "git_sha": "a0961c41021561ac7cf139f86bd7812a2f99e994",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           }
         }
