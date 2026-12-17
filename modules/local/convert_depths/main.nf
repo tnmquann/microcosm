@@ -1,7 +1,8 @@
 process CONVERT_DEPTHS {
     tag "${meta.id}"
+    label 'process_single'
 
-    conda "bioconda::bioawk=1.0"
+    conda "${moduleDir}/environment.yml"
     container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
         'https://depot.galaxyproject.org/singularity/bioawk:1.0--hed695b0_5' :
         'biocontainers/bioawk:1.0--hed695b0_5' }"
@@ -13,6 +14,9 @@ process CONVERT_DEPTHS {
     // need to add empty val because representing reads as we dont want maxbin to calculate for us.
     tuple val(meta), path(fasta), val([]), path("*.abund"), emit: output
     path "versions.yml"                                   , emit: versions
+
+    when:
+    task.ext.when == null || task.ext.when
 
     script:
     """
@@ -35,6 +39,17 @@ process CONVERT_DEPTHS {
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         bioawk: \$(bioawk --version | cut -f 3 -d ' ' )
+    END_VERSIONS
+    """
+
+    stub:
+    """
+    # one abundance file per BAM column of the depth table (stub: a single read set)
+    touch ${meta.id}.abund
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        bioawk: 1.0
     END_VERSIONS
     """
 }

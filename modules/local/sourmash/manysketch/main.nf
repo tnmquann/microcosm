@@ -30,8 +30,9 @@ process SOURMASH_MANYSKETCH {
     """
 
     stub:
+    def prefix = task.ext.prefix ?: "manysketch_results"
     """
-    touch batch.manysketch.zip
+    touch ${prefix}.batch.manysketch.zip
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

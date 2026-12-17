@@ -3,6 +3,7 @@ nextflow.enable.dsl = 2
 
 include { MEGAHIT } from '../../../modules/nf-core/megahit/main'
 include { SPADES as METASPADES } from '../../../modules/nf-core/spades/main'
+include { PIGZ_COMPRESS as PIGZ_SPADES_GRAPH } from '../../../modules/nf-core/pigz/compress/main'
 include { QUAST_METAQUAST as METAQUAST } from '../../../modules/local/quast/metaquast/main'
 include { CONTIG_ANALYSIS } from '../contig_analysis/main'
 include { BINNING_BAMABUND } from '../binning_bamabund/main'
@@ -49,6 +50,13 @@ workflow ASSEMBLY_BASED {
 
         METASPADES(ch_spades_input, [], [])
         versions_ch = versions_ch.mix(METASPADES.out.versions_spades)
+        // Simplified assembly graph and contig/scaffold paths: gzipped in a separate task so SPAdes itself stays cached
+        if (params.save_spades_graph) {
+            ch_spades_graph = METASPADES.out.gfa_simplified
+                .mix(METASPADES.out.paths.transpose())
+            PIGZ_SPADES_GRAPH(ch_spades_graph)
+        }
+
         ch_metaspades_outputs = METASPADES.out.contigs.map { meta, assembly ->
             def meta_new = meta + [assembler: 'SPAdes']
             [meta_new, assembly]

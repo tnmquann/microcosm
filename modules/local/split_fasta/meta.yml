@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "split_fasta"
+description: Split MetaBAT2 unbinned contigs into single-contig files (long contigs), a pooled file and a remaining file
+keywords:
+  - binning
+  - unbinned
+  - fasta
+tools:
+  - python:
+      description: split_fasta.py (bin/py_scripts/assembly_based), Python standard library only
+      homepage: https://www.python.org
+      licence: ["PSF-2.0"]
+      identifier: ""
+input:
+  - - meta:
+      type: map
+      description: |
+        Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+    - unbinned:
+        type: file
+        description: Unbinned contigs
+        pattern: "*.{fa,fasta,fna}{,.gz}"
+        ontologies: []
+  - split_fasta_script:
+      type: file
+      description: bin/py_scripts/assembly_based/split_fasta.py
+      pattern: "split_fasta.py"
+      ontologies: []
+output:
+  unbinned:
+    - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+      - "${meta.assembler}-${meta.binner}-${meta.id}.*.[1-9]*.fa.gz":
+          type: file
+          description: One file per contig >= params.min_length_unbinned_contigs, longest first, at most params.max_unbinned_contigs
+          pattern: "*.[1-9]*.fa.gz"
+          ontologies: []
+  pooled:
+    - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+      - "${meta.assembler}-${meta.binner}-${meta.id}.*.pooled.fa.gz":
+          type: file
+          description: Remaining long contigs and contigs >= params.min_contig_size
+          pattern: "*.pooled.fa.gz"
+          ontologies: []
+  remaining:
+    - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+      - "${meta.assembler}-${meta.binner}-${meta.id}.*.remaining.fa.gz":
+          type: file
+          description: Contigs shorter than params.min_contig_size
+          pattern: "*.remaining.fa.gz"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+authors:
+  - "@tnmquann"
+maintainers:
+  - "@tnmquann"

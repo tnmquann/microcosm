@@ -170,7 +170,6 @@ workflow BINNING {
             ch_concoct_input.bins,
             ch_concoct_input.bams
         )
-        versions_ch = versions_ch.mix(FASTA_BINNING_CONCOCT.out.versions)
 
         ch_concoct_bins = FASTA_BINNING_CONCOCT.out.bins
             .transpose()

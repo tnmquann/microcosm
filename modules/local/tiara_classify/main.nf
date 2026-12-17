@@ -46,4 +46,21 @@ process TIARA_CLASSIFY {
         r-tidyverse: \$(cat tidyverse_version.txt)
     END_VERSIONS
     """
+
+    stub:
+    def prefix = task.ext.prefix ?: "${meta.id}"
+    """
+    # like the script: bins keep their file names, moved into the domain folder
+    mkdir -p bacteria
+    for bin in ${bins}; do
+        cp -L "\$bin" bacteria/
+    done
+    touch ${prefix}.binclassification.tsv
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        r-base: stub
+        r-tidyverse: stub
+    END_VERSIONS
+    """
 }

@@ -153,6 +153,39 @@ output:
       - "spades.py --version 2>&1 | sed -n 's/^.*SPAdes genome assembler v//p'":
           type: eval
           description: The expression to obtain the version of the tool
+  params:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'test', single_end:false ]
+      - "params.txt":
+          type: file
+          description: SPAdes parameters of the run (written by SPAdes in the task directory)
+          pattern: "params.txt"
+          ontologies: []
+  gfa_simplified:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'test', single_end:false ]
+      - "assembly_graph_after_simplification.gfa":
+          type: file
+          description: Assembly graph after simplification, GFA
+          pattern: "assembly_graph_after_simplification.gfa"
+          ontologies: []
+  paths:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'test', single_end:false ]
+      - "{contigs,scaffolds}.paths":
+          type: file
+          description: Paths of contigs and scaffolds in the assembly graph
+          pattern: "*.paths"
+          ontologies: []
 topics:
   versions:
     - - "${task.process}":

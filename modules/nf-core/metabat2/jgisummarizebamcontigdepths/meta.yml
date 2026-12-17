@@ -14,7 +14,8 @@ tools:
       documentation: https://bitbucket.org/berkeleylab/metabat/src/master/
       tool_dev_url: https://bitbucket.org/berkeleylab/metabat/src/master/
       doi: "10.7717/peerj.7359"
-      licence: ["BSD-3-clause-LBNL"]
+      licence:
+        - "BSD-3-clause-LBNL"
       identifier: ""
 input:
   - - meta:
@@ -52,9 +53,10 @@ output:
       - metabat2:
           type: string
           description: The name of the tool
-      - "metabat2 --help 2>&1 | head -n 2 | tail -n 1 | sed 's/.*\\:\\([0-9]*\\.[0-9]*\\).*/\\1/'":
+      - metabat2 --help 2>&1 | sed -n "2s/.*:\([0-9]*\.[0-9]*\).*/\1/p":
           type: eval
           description: The expression to obtain the version of the tool
+
 topics:
   versions:
     - - ${task.process}:
@@ -63,9 +65,10 @@ topics:
       - metabat2:
           type: string
           description: The name of the tool
-      - "metabat2 --help 2>&1 | head -n 2 | tail -n 1 | sed 's/.*\\:\\([0-9]*\\.[0-9]*\\).*/\\1/'":
+      - metabat2 --help 2>&1 | sed -n "2s/.*:\([0-9]*\.[0-9]*\).*/\1/p":
           type: eval
           description: The expression to obtain the version of the tool
+
 authors:
   - "@maxibor"
 maintainers:

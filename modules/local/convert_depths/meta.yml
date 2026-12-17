@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "convert_depths"
+description: Split a jgi_summarize_bam_contig_depths table into one MaxBin2 abundance file per read set
+keywords:
+  - binning
+  - maxbin2
+  - depth
+  - abundance
+tools:
+  - bioawk:
+      description: BWK awk modified for biological data
+      homepage: https://github.com/lh3/bioawk
+      licence: ["Free"]
+      identifier: ""
+input:
+  - - meta:
+      type: map
+      description: |
+        Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+    - fasta:
+        type: file
+        description: Assembly the depths refer to (passed through for MaxBin2)
+        pattern: "*.{fa,fasta,fna}{,.gz}"
+        ontologies: []
+    - depth:
+        type: file
+        description: Depth table from jgi_summarize_bam_contig_depths
+        pattern: "*.txt.gz"
+        ontologies: []
+output:
+  output:
+    - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information, e.g. [ id:'sample1', assembler:'MEGAHIT', binner:'MetaBAT2' ]
+      - fasta:
+          type: file
+          description: Assembly, unchanged
+          pattern: "*.{fa,fasta,fna}{,.gz}"
+          ontologies: []
+      - "[]":
+          type: list
+          description: Empty reads slot of the MaxBin2 input (abundances are given instead)
+      - "*.abund":
+          type: file
+          description: One two-column abundance file (contig, mean depth) per read set
+          pattern: "*.abund"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+authors:
+  - "@tnmquann"
+maintainers:
+  - "@tnmquann"

@@ -21,6 +21,10 @@ process SPADES {
     tuple val(meta), path('*.warnings.log')         , optional:true, emit: warnings
     tuple val(meta), path('*.spades.log')         , emit: log
     tuple val("${task.process}"), val('spades'), eval("spades.py --version 2>&1 | sed -n 's/^.*SPAdes genome assembler v//p'"), topic: versions, emit: versions_spades
+    // microcosm patch (2.0.2): also emit files SPAdes already writes in the task dir (outputs only, so cached tasks are reused)
+    tuple val(meta), path('params.txt')                               , optional:true, emit: params
+    tuple val(meta), path('assembly_graph_after_simplification.gfa') , optional:true, emit: gfa_simplified
+    tuple val(meta), path('{contigs,scaffolds}.paths')               , optional:true, emit: paths
 
     when:
     task.ext.when == null || task.ext.when
@@ -81,5 +85,6 @@ process SPADES {
     echo "" | gzip > ${prefix}.assembly.gfa.gz
     touch ${prefix}.spades.log
     touch ${prefix}.warnings.log
+    touch params.txt assembly_graph_after_simplification.gfa contigs.paths scaffolds.paths
     """
 }

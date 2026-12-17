@@ -79,7 +79,14 @@ workflow BIN_QC {
     if (params.gunc_db) {
         ch_gunc_db = file(params.gunc_db, checkIfExists: true)
     } else if (params.run_gunc) {
-        GUNC_DOWNLOADDB(params.gunc_database_type)
+        // 2.0.1 accepted 'progenomes'/'gtdb', which `gunc download_db` (1.1.0) rejects
+        def gunc_db_aliases = [progenomes: 'progenomes_2.1', gtdb: 'gtdb_95']
+        def gunc_db_name = params.gunc_database_type as String
+        if (gunc_db_aliases.containsKey(gunc_db_name)) {
+            log.warn("--gunc_database_type '${gunc_db_name}' is deprecated; using '${gunc_db_aliases[gunc_db_name]}'")
+            gunc_db_name = gunc_db_aliases[gunc_db_name]
+        }
+        GUNC_DOWNLOADDB(gunc_db_name)
         ch_versions = ch_versions.mix(GUNC_DOWNLOADDB.out.versions_gunc)
         ch_gunc_db = GUNC_DOWNLOADDB.out.db
     } else {

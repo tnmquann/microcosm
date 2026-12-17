@@ -1,0 +1,72 @@
+Changes in component 'nf-core/spades'
+Changes in 'spades/main.nf':
+--- modules/nf-core/spades/main.nf
++++ modules/nf-core/spades/main.nf
+@@ -21,6 +21,10 @@
+     tuple val(meta), path('*.warnings.log')         , optional:true, emit: warnings
+     tuple val(meta), path('*.spades.log')         , emit: log
+     tuple val("${task.process}"), val('spades'), eval("spades.py --version 2>&1 | sed -n 's/^.*SPAdes genome assembler v//p'"), topic: versions, emit: versions_spades
++    // microcosm patch (2.0.2): also emit files SPAdes already writes in the task dir (outputs only, so cached tasks are reused)
++    tuple val(meta), path('params.txt')                               , optional:true, emit: params
++    tuple val(meta), path('assembly_graph_after_simplification.gfa') , optional:true, emit: gfa_simplified
++    tuple val(meta), path('{contigs,scaffolds}.paths')               , optional:true, emit: paths
+ 
+     when:
+     task.ext.when == null || task.ext.when
+@@ -81,5 +85,6 @@
+     echo "" | gzip > ${prefix}.assembly.gfa.gz
+     touch ${prefix}.spades.log
+     touch ${prefix}.warnings.log
++    touch params.txt assembly_graph_after_simplification.gfa contigs.paths scaffolds.paths
+     """
+ }
+
+'modules/nf-core/spades/environment.yml' is unchanged
+Changes in 'spades/meta.yml':
+--- modules/nf-core/spades/meta.yml
++++ modules/nf-core/spades/meta.yml
+@@ -153,6 +153,39 @@
+       - "spades.py --version 2>&1 | sed -n 's/^.*SPAdes genome assembler v//p'":
+           type: eval
+           description: The expression to obtain the version of the tool
++  params:
++    - - meta:
++          type: map
++          description: |
++            Groovy Map containing sample information
++            e.g. [ id:'test', single_end:false ]
++      - "params.txt":
++          type: file
++          description: SPAdes parameters of the run (written by SPAdes in the task directory)
++          pattern: "params.txt"
++          ontologies: []
++  gfa_simplified:
++    - - meta:
++          type: map
++          description: |
++            Groovy Map containing sample information
++            e.g. [ id:'test', single_end:false ]
++      - "assembly_graph_after_simplification.gfa":
++          type: file
++          description: Assembly graph after simplification, GFA
++          pattern: "assembly_graph_after_simplification.gfa"
++          ontologies: []
++  paths:
++    - - meta:
++          type: map
++          description: |
++            Groovy Map containing sample information
++            e.g. [ id:'test', single_end:false ]
++      - "{contigs,scaffolds}.paths":
++          type: file
++          description: Paths of contigs and scaffolds in the assembly graph
++          pattern: "*.paths"
++          ontologies: []
+ topics:
+   versions:
+     - - "${task.process}":
+
+'modules/nf-core/spades/tests/main.nf.test' is unchanged
+'modules/nf-core/spades/tests/main.nf.test.snap' is unchanged
+'modules/nf-core/spades/tests/nextflow.config' is unchanged
+************************************************************
