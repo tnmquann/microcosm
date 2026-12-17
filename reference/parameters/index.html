@@ -189,7 +189,7 @@ data-aria-dark="Switch to auto color mode">
 <h1>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">¶</a></h1>
 <p>Every parameter of microcosm, generated from <code class="docutils literal notranslate"><span class="pre">nextflow_schema.json</span></code> (the same file Nextflow validates your
 run against). Give them on the command line (<code class="docutils literal notranslate"><span class="pre">--name</span> <span class="pre">value</span></code>) or in a <code class="docutils literal notranslate"><span class="pre">-params-file</span></code>.
-Run <code class="docutils literal notranslate"><span class="pre">nextflow</span> <span class="pre">run</span> <span class="pre">tnmquann/microcosm</span> <span class="pre">-r</span> <span class="pre">2.0.1</span> <span class="pre">--help</span></code> for the same list in the terminal.</p>
+Run <code class="docutils literal notranslate"><span class="pre">nextflow</span> <span class="pre">run</span> <span class="pre">tnmquann/microcosm</span> <span class="pre">-r</span> <span class="pre">2.0.2</span> <span class="pre">--help</span></code> for the same list in the terminal.</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
 <p>Use the search box (top right) or your browser search to find a parameter. Booleans can be given as
@@ -791,10 +791,20 @@ Run <code class="docutils literal notranslate"><span class="pre">nextflow</span>
 <td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">-1</span></code></p></td>
 <td class="text-left"><p>Set a fixed number of CPUs for SPAdes when &gt;= 0</p></td>
 </tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--save_spades_graph</span></code></p></td>
+<td class="text-left"><p>boolean</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td class="text-left"><p>SPAdes: also publish the simplified assembly graph and the contig/scaffold paths <a class="reference internal" href="#help-save-spades-graph"><span class="std std-ref">more</span></a></p></td>
+</tr>
 </tbody>
 </table>
 </div>
-</section>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-save-spades-graph">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--save_spades_graph</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Writes assembly_graph_after_simplification.gfa.gz, contigs.paths.gz and scaffolds.paths.gz (gzipped by a separate small task) into Assembly/SPAdes/<sample>/, next to the contigs, scaffolds, assembly graph, log and params.txt.</p>
+</div>
+</details></section>
 <section id="contig-analysis-options">
 <h2>Contig analysis options<a class="headerlink" href="#contig-analysis-options" title="Link to this heading">¶</a></h2>
 <p>Options for analyzing assembled contigs</p>
@@ -980,6 +990,36 @@ Run <code class="docutils literal notranslate"><span class="pre">nextflow</span>
 <td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
 <td class="text-left"><p>Random seed for MetaBAT2</p></td>
 </tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--concoct_chunksize</span></code></p></td>
+<td class="text-left"><p>integer</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">10000</span></code></p></td>
+<td class="text-left"><p>CONCOCT: length of the pieces contigs are cut into before binning (cut_up_fasta.py -c) <a class="reference internal" href="#help-concoct-chunksize"><span class="std std-ref">more</span></a></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--concoct_overlap</span></code></p></td>
+<td class="text-left"><p>integer</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td class="text-left"><p>CONCOCT: overlap between consecutive pieces (cut_up_fasta.py -o) <a class="reference internal" href="#help-concoct-overlap"><span class="std std-ref">more</span></a></p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--concoct_merge_last</span></code></p></td>
+<td class="text-left"><p>boolean</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td class="text-left"><p>CONCOCT: merge the last, shorter piece of each contig into the previous one (cut_up_fasta.py --merge_last)</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--vamb_minfasta</span></code></p></td>
+<td class="text-left"><p>integer</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">200000</span></code></p></td>
+<td class="text-left"><p>VAMB: minimum bin size (bp) written as a FASTA bin (--minfasta) <a class="reference internal" href="#help-vamb-minfasta"><span class="std std-ref">more</span></a></p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--comebin_seed_fallback</span></code></p></td>
+<td class="text-left"><p>boolean</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td class="text-left"><p>COMEBin: seed with the two longest contigs when the marker gene seed step finds no seeds <a class="reference internal" href="#help-comebin-seed-fallback"><span class="std std-ref">more</span></a></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--comebin_save_embeddings</span></code></p></td>
+<td class="text-left"><p>boolean</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td class="text-left"><p>COMEBin: publish the contig embeddings (embeddings.npy, covembeddings.npy, embedding_ids.txt) <a class="reference internal" href="#help-comebin-save-embeddings"><span class="std std-ref">more</span></a></p></td>
+</tr>
 <tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--semibin_environment</span></code></p></td>
 <td class="text-left"><p>string</p></td>
 <td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">human_gut</span></code></p></td>
@@ -992,6 +1032,31 @@ Run <code class="docutils literal notranslate"><span class="pre">nextflow</span>
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">--binprepare_mappertool</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">Reads are mapped to each assembly a single time; the sorted BAM is shared by contig analysis and binning and published once in Binning/mapping/sorted_bam/ (--save_assembly_mapped_reads).</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-concoct-chunksize">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--concoct_chunksize</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Fewer, longer pieces keep the CONCOCT clustering step short; short overlapping pieces (e.g. -c 1999 -o 1900) multiply the number of pieces and the runtime several times. 10000 with no overlap is the setting of the CONCOCT usage example.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-concoct-overlap">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--concoct_overlap</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Must be smaller than --concoct_chunksize.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-vamb-minfasta">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--vamb_minfasta</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">MetaBAT2, SemiBin2 and COMEBin write only bins of at least 200 kb. With a value of 1 (2.0.1), VAMB wrote every cluster as a bin: thousands of small bins per sample that then went through refinement and bin QC.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-comebin-seed-fallback">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--comebin_seed_fallback</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">COMEBin picks its initial number of clusters from contigs that carry single-copy marker genes. When one genome dominates a sample, each marker sits on one contig, no seed set can be made and COMEBin 1.1.0 stops (1.0.4 produced no bins). With this option microcosm makes the seed file before COMEBin runs and, in that case only, uses the two longest contigs as seeds. Applies with the default COMEBin contig length cutoff.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-comebin-save-embeddings">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--comebin_save_embeddings</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The embeddings are large NumPy files written in Binning/COMEBin/embeddings/<sample>/. COMEBin 1.1.0 writes .npy files instead of the .tsv files of 1.0.4.</p>
 </div>
 </details></section>
 <section id="binning-refinement-options">
@@ -1158,8 +1223,8 @@ Run <code class="docutils literal notranslate"><span class="pre">nextflow</span>
 </tr>
 <tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--gunc_database_type</span></code></p></td>
 <td class="text-left"><p>string</p></td>
-<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">progenomes</span></code></p></td>
-<td class="text-left"><p>GUNC database type. Choices: <code class="docutils literal notranslate"><span class="pre">progenomes</span></code>, <code class="docutils literal notranslate"><span class="pre">gtdb</span></code>.</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">progenomes_2.1</span></code></p></td>
+<td class="text-left"><p>GUNC database to download when --gunc_db is not set. Choices: <code class="docutils literal notranslate"><span class="pre">progenomes_2.1</span></code>, <code class="docutils literal notranslate"><span class="pre">progenomes_3</span></code>, <code class="docutils literal notranslate"><span class="pre">gtdb_95</span></code>, <code class="docutils literal notranslate"><span class="pre">gtdb_214</span></code>, <code class="docutils literal notranslate"><span class="pre">progenomes</span></code>, <code class="docutils literal notranslate"><span class="pre">gtdb</span></code>. <a class="reference internal" href="#help-gunc-database-type"><span class="std std-ref">more</span></a></p></td>
 </tr>
 <tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--gunc_save_db</span></code></p></td>
 <td class="text-left"><p>boolean</p></td>
@@ -1174,7 +1239,12 @@ Run <code class="docutils literal notranslate"><span class="pre">nextflow</span>
 </tbody>
 </table>
 </div>
-</section>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-gunc-database-type">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--gunc_database_type</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Names accepted by <code class="docutils literal notranslate"><span class="pre">gunc</span> <span class="pre">download_db</span> <span class="pre">-db</span></code> (GUNC 1.1.0). The 2.0.1 values <code class="docutils literal notranslate"><span class="pre">progenomes</span></code> and <code class="docutils literal notranslate"><span class="pre">gtdb</span></code> are deprecated aliases for <code class="docutils literal notranslate"><span class="pre">progenomes_2.1</span></code> and <code class="docutils literal notranslate"><span class="pre">gtdb_95</span></code>.</p>
+</div>
+</details></section>
 <section id="bin-annotation-options">
 <h2>Bin annotation options<a class="headerlink" href="#bin-annotation-options" title="Link to this heading">¶</a></h2>
 <p>Options for annotating bins</p>
@@ -1822,8 +1892,8 @@ Run <code class="docutils literal notranslate"><span class="pre">nextflow</span>
 </tr>
 <tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--cleanup_patterns</span></code></p></td>
 <td class="text-left"><p>array</p></td>
-<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">work,</span> <span class="pre">intermediate_files,</span> <span class="pre">.nextflow*,</span> <span class="pre">.command.*,</span> <span class="pre">process_tmp</span></code></p></td>
-<td class="text-left"><p>List of file/directory patterns to clean up when cleanup is enabled</p></td>
+<td class="text-left"><p></p></td>
+<td class="text-left"><p>List of file/directory patterns to clean up when cleanup is enabled (not used by the pipeline; kept for params-file compatibility)</p></td>
 </tr>
 <tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--email</span></code></p></td>
 <td class="text-left"><p>string</p></td>
@@ -1959,7 +2029,7 @@ Run <code class="docutils literal notranslate"><span class="pre">nextflow</span>
       </div>
     </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=4f6b6cca"></script>
+      <script src="../../_static/documentation_options.js?v=938a2b41"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

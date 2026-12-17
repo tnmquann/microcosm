@@ -21,14 +21,20 @@
 
   var P = {};          // name -> {type, default, enum, description, format, group}
   var GROUPS = {};     // group id -> [names]
-  var VERSION = '2.0.1';
+  var VERSION = '2.0.2';
   // Version picker. A command keeps the release it was built for (-r), so commands, params.yaml files and links made
   // for an older release keep working after a new one is out. Newest first; schema.version is added if missing.
   // SINCE: parameter -> first release that has it; a parameter newer than the chosen release is left out of the
   // output (with a note). FIXES: what a release fixed, shown when an older release is chosen.
-  var RELEASES = ['2.0.1', '2.0.0'];
-  var SINCE = {};
+  var RELEASES = ['2.0.2', '2.0.1', '2.0.0'];
+  var SINCE = {
+    vamb_minfasta: '2.0.2', comebin_seed_fallback: '2.0.2', comebin_save_embeddings: '2.0.2',
+    concoct_chunksize: '2.0.2', concoct_overlap: '2.0.2', concoct_merge_last: '2.0.2', save_spades_graph: '2.0.2'
+  };
   var FIXES = {
+    '2.0.2': 'the GUNC database download failed (GUNC 1.1.0 rejects "progenomes" / "gtdb"); COMEBin made no bins for ' +
+      'samples dominated by one genome; VAMB wrote every cluster as a bin (thousands below 200 kb); SemiBin2 failed on ' +
+      'samples without bins; CONCOCT reserved 25 CPUs for single-threaded steps; bin refinement stopped on VAMB bins',
     '2.0.1': 'sourmash matches to genomes that YACHT dereplicated away were reported as unclassified; the MultiQC ' +
       'abundance plots ignored --microcosm_datatype / --sylph_datatype; --enable_singlesketch with ' +
       '--readbased_postprocess failed in the all-sample step'
@@ -43,6 +49,17 @@
   function rev() { return S.nf.revision || VERSION; }
   // parameter available in the chosen release (dev and unknown tags: everything)
   function supported(name) { return !SINCE[name] || !isRelease(rev()) || cmpVer(rev(), SINCE[name]) >= 0; }
+  // GUNC database names: GUNC 1.1.0 names since 2.0.2; 2.0.0 and 2.0.1 accepted only progenomes / gtdb
+  var GUNC_TO_OLD = { 'progenomes_2.1': 'progenomes', 'gtdb_95': 'gtdb' };
+  var GUNC_TO_NEW = { progenomes: 'progenomes_2.1', gtdb: 'gtdb_95' };
+  function guncNewNames() { return !isRelease(rev()) || cmpVer(rev(), '2.0.2') >= 0; }
+  // the value written for the chosen release ('' when that release has no such database)
+  function guncValue(v) {
+    v = String(v);
+    if (guncNewNames()) return GUNC_TO_NEW[v] || v;
+    v = GUNC_TO_OLD[v] || v;
+    return v === 'progenomes' || v === 'gtdb' ? v : '';
+  }
   function missedFixes() {
     if (!isRelease(rev())) return [];
     return RELEASES.filter(function (r) { return cmpVer(r, rev()) > 0 && FIXES[r]; })
@@ -1063,9 +1080,13 @@
         out.push(dbSource({ key: 'gunc', label: 'GUNC database', size: '~13 GB', save: 'gunc_save_db',
           paths: [{ param: 'gunc_db', label: 'GUNC database file', placeholder: '/db/gunc/gunc_db_progenomes2.1.dmnd' }],
           autoExtra: function () {
-            return paramSeg('gunc_database_type', 'Which reference should GUNC compare against?',
-              [{ value: 'progenomes', label: 'proGenomes (default)' }, { value: 'gtdb', label: 'GTDB' }],
-              'GTDB matches the taxonomy used everywhere else in the pipeline.');
+            var opts = guncNewNames()
+              ? [{ value: 'progenomes_2.1', label: 'proGenomes 2.1 (default)' }, { value: 'progenomes_3', label: 'proGenomes 3' },
+                { value: 'gtdb_95', label: 'GTDB R95' }, { value: 'gtdb_214', label: 'GTDB R214' }]
+              : [{ value: 'progenomes', label: 'proGenomes (default)' }, { value: 'gtdb', label: 'GTDB' }];
+            return segmented('Which reference should GUNC compare against?', opts, guncValue(get('gunc_database_type')),
+              function (v) { setP('gunc_database_type', v); },
+              { param: 'gunc_database_type', help: 'GTDB matches the taxonomy used everywhere else in the pipeline.' });
           } }));
       }
     }
@@ -1294,6 +1315,19 @@
     Object.keys(S.p).forEach(function (n) {
       if (!supported(n)) warn('run', '--' + n + ' needs microcosm ' + SINCE[n] + ' or later; it is left out for ' + rev());
     });
+    if (S.route === 'assembly' && !on('skip_binqc') && on('run_gunc') && db('gunc') !== 'local') {
+      var gv = Object.prototype.hasOwnProperty.call(S.p, 'gunc_database_type') ? String(S.p.gunc_database_type) : '';
+      if (!guncNewNames()) {
+        warn('binqc', 'microcosm ' + rev() + ' cannot download the GUNC database (GUNC 1.1.0 rejects "progenomes" and ' +
+          '"gtdb"; fixed in 2.0.2): give a local GUNC database file, or choose 2.0.2');
+        if (gv && !guncValue(gv)) warn('binqc', '--gunc_database_type ' + gv + ' needs microcosm 2.0.2 or later; it is left out for ' + rev());
+      } else if (GUNC_TO_NEW[gv]) {
+        warn('binqc', '--gunc_database_type ' + gv + ' is an old name; it is written as ' + GUNC_TO_NEW[gv]);
+      }
+    }
+    if (binningOn() && !on('skip_concoct') && Number(get('concoct_overlap')) >= Number(get('concoct_chunksize'))) {
+      err('binning', '--concoct_overlap must be smaller than --concoct_chunksize');
+    }
     if (genomes()) {
       if (!filled('genome_input')) err('input', 'give the genome samplesheet');
     } else {
@@ -1380,6 +1414,11 @@
         if (seen[n] || !Object.prototype.hasOwnProperty.call(S.p, n)) return;
         seen[n] = true;
         if (!supported(n)) return;  // not in the chosen release: left out (see problems())
+        if (n === 'gunc_database_type') {  // names differ between releases (see guncValue)
+          var gv = guncValue(S.p[n]);
+          if (gv) out.push([n, gv]);
+          return;
+        }
         out.push([n, S.p[n]]);
       });
     });

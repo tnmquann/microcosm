@@ -373,13 +373,14 @@ data-aria-dark="Switch to auto color mode">
 <li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">bins/[assembler]-[binner]-[sample_id]/comebin_res_bins/[assembler]-[binner]-[sample_id].*.fa.gz</span></code>: Genome bins retrieved from input assembly.</p></li>
 <li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-[binner]-[sample_id]/comebin.log</span></code>: COMEBin log file.</p></li>
 <li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-[binner]-[sample_id]/comebin_res.tsv</span></code>: TSV mapping the output clusters to contigs.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-[binner]-[sample_id]/covembeddings.tsv</span></code>: TSV describing the embeddings of the contigs.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-[binner]-[sample_id]/embeddings.tsv</span></code>: TSV describing the embeddings of the contigs.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">embeddings/[assembler]-[binner]-[sample_id]/{embeddings.npy,covembeddings.npy,embedding_ids.txt}</span></code>: contig embeddings, only with <code class="docutils literal notranslate"><span class="pre">--comebin_save_embeddings</span></code>.</p></li>
 </ul>
 </li>
 </ul>
 </div>
-</details><p>All the files and contigs in these folders will be assessed by QUAST and BUSCO, if the parameter <code class="docutils literal notranslate"><span class="pre">--postbinning_input</span></code> is not set to <code class="docutils literal notranslate"><span class="pre">refined_bins_only</span></code>.</p>
+</details><p>COMEBin needs marker gene &quot;seed&quot; contigs. In a sample dominated by one genome every single-copy marker sits in one copy, no seed set is found and COMEBin 1.0.4 stopped. With <code class="docutils literal notranslate"><span class="pre">--comebin_seed_fallback</span></code> (default <code class="docutils literal notranslate"><span class="pre">true</span></code>, since 2.0.2) the two longest contigs become the seeds and a <code class="docutils literal notranslate"><span class="pre">WARN:</span> <span class="pre">COMEBin</span> <span class="pre">marker</span> <span class="pre">seeds:</span> <span class="pre">none</span> <span class="pre">usable</span></code> line is written to the task log. COMEBin 1.1.0 lowers its batch size on its own when fewer than 1024 contigs are longer than 1000 bp.</p>
+<p>Assemblies with 100 or fewer contigs longer than 1000 bp stop inside COMEBin (its <code class="docutils literal notranslate"><span class="pre">max_edges</span></code> check). The error is ignored, the sample gets no COMEBin bins and the other binners carry on.</p>
+<p>All the files and contigs in these folders will be assessed by QUAST and BUSCO, if the parameter <code class="docutils literal notranslate"><span class="pre">--postbinning_input</span></code> is not set to <code class="docutils literal notranslate"><span class="pre">refined_bins_only</span></code>.</p>
 <p>Note that COMEBin does not output what it considers 'unbinned' contigs, therefore no 'discarded' contigs are produced here. You may still need to do your own manual curation of the resulting bins.</p>
 </section>
 <section id="semibin2">
@@ -409,19 +410,20 @@ data-aria-dark="Switch to auto color mode">
 <ul class="simple">
 <li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">Binning/VAMB/</span></code></p>
 <ul>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">bins/[assembler]-[binner]-[sample_id].*.fna.gz</span></code>: Genome bins retrieved from input assembly.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-[binner]-[sample_id]-vae*_clusters_metadata.tsv</span></code>: TSV describing the metadata of the output bin clusters.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-[binner]-[sample_id]-vae*_clusters_split.tsv</span></code>: TSV defining the output bin clusters if binsplitting enabled.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-[binner]-[sample_id]-vae*_clusters_unsplit.tsv</span></code>: TSV defining the output bin clusters without binsplitting.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-[binner]-[sample_id]-log.txt</span></code>: VAMB log file.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">trainedfiles/[assembler]-[binner]-[sample_id]-latent.npz</span></code>: Numpy array of the latent embedding of the contigs.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">trainedfiles/[assembler]-[binner]-[sample_id]-abundance.npz</span></code>: Numpy array of the abundance of the contigs.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">trainedfiles/[assembler]-[binner]-[sample_id]-composition.npz</span></code>: Numpy array of the kmer composition of the contigs.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">bins/[assembler]-[binner]-[sample_id]/bins/[assembler]-[binner]-[sample_id].*.fna.gz</span></code>: Genome bins retrieved from input assembly.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-[binner]-[sample_id]/vae_clusters_metadata.tsv</span></code>: TSV describing the metadata of the output bin clusters.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-[binner]-[sample_id]/vae_clusters_split.tsv</span></code>: TSV defining the output bin clusters if binsplitting enabled.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-[binner]-[sample_id]/vae_clusters_unsplit.tsv</span></code>: TSV defining the output bin clusters without binsplitting.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-[binner]-[sample_id]/log.txt</span></code>: VAMB log file.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">trainedfiles/[assembler]-[binner]-[sample_id]/latent.npz</span></code>: Numpy array of the latent embedding of the contigs.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">trainedfiles/[assembler]-[binner]-[sample_id]/abundance.npz</span></code>: Numpy array of the abundance of the contigs.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">trainedfiles/[assembler]-[binner]-[sample_id]/composition.npz</span></code>: Numpy array of the kmer composition of the contigs.</p></li>
 </ul>
 </li>
 </ul>
 </div>
-</details><p>Note that VAMB does not output what it considers 'unbinned' contigs, therefore no 'discarded' contigs are produced here. You may still need to do your own manual curation of the resulting bins.</p>
+</details><p>VAMB writes a cluster as a bin only when it is at least <code class="docutils literal notranslate"><span class="pre">--vamb_minfasta</span></code> bp long (default 200000 since 2.0.2, like the other binners; 2.0.1 wrote every cluster).</p>
+<p>Note that VAMB does not output what it considers 'unbinned' contigs, therefore no 'discarded' contigs are produced here. You may still need to do your own manual curation of the resulting bins.</p>
 </section>
 <section id="das-tool">
 <h3>DAS Tool<a class="headerlink" href="#das-tool" title="Link to this heading">¶</a></h3>
@@ -467,15 +469,15 @@ data-aria-dark="Switch to auto color mode">
 <li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">Binning/Binette/</span></code></p>
 <ul>
 <li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-Binette-[sample_id]_final_bins_quality_reports.tsv</span></code>: Tab-delimited description with quality and completeness metrics for the refined output bin sets.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-Binette-[sample_id]_input_bins_quality_reports/input_bins_*.[assembler]-[binner]-[sample_id].tsv</span></code>: Quality reports for the input bin sets.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">logs/[assembler]-Binette-[sample_id].log</span></code>: Log file from Binette run describing the command executed and additional runtime information.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">bins/[assembler]-Binette-[sample_id]-Refined-bin_*.fa</span></code>: Refined bins in fasta format.</p></li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">unbinned/[assembler]-Binette-[sample_id]-Unbinned-bin_*.fa</span></code>: Unbinned contigs from bin refinement in fasta format.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-Binette-[sample_id]_final_contig_to_bin.tsv</span></code>: Contig-to-bin table of the refined bins.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">stats/[assembler]-Binette-[sample_id]_input_bins_quality_reports/[assembler]-BinetteRefined-[sample_id].input_bins_*.[assembler]-[binner]-[sample_id].tsv</span></code>: Quality reports for the input bin sets.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">bins/[assembler]-BinetteRefined-[sample_id]_bin[N].fa</span></code>: Refined bins in fasta format (before 2.0.2: <code class="docutils literal notranslate"><span class="pre">[assembler]-Binette-[sample_id]-Refined-[Binette</span> <span class="pre">bin</span> <span class="pre">name].fa</span></code>).</p></li>
 </ul>
 </li>
 </ul>
 </div>
-</details><p>By default, both the raw bins (and unbinned contigs) from the actual binning methods and the binning refinement with Binette will be used for downstream bin quality control, annotation and taxonomic classification. The parameter <code class="docutils literal notranslate"><span class="pre">--postbinning_input</span></code> can be used to change this behaviour.</p>
+</details><p>Since 2.0.2 (Binette 1.4.1) the Binette log is not published; it is in the task's <code class="docutils literal notranslate"><span class="pre">.command.err</span></code>.</p>
+<p>By default, both the raw bins (and unbinned contigs) from the actual binning methods and the binning refinement with Binette will be used for downstream bin quality control, annotation and taxonomic classification. The parameter <code class="docutils literal notranslate"><span class="pre">--postbinning_input</span></code> can be used to change this behaviour.</p>
 </section>
 </section>
 <section id="bins-quality-evaluation">
@@ -692,7 +694,7 @@ If a lineage dataset is specified already with <code class="docutils literal not
 </li>
 </ul>
 </div>
-</details><p>If <code class="docutils literal notranslate"><span class="pre">--gunc_save_db</span></code> is specified, the output directory will also contain the requested database (progenomes, or GTDB) in DIAMOND format.</p>
+</details><p>If <code class="docutils literal notranslate"><span class="pre">--gunc_save_db</span></code> is specified, the output directory will also contain the requested database in DIAMOND format. <code class="docutils literal notranslate"><span class="pre">--gunc_database_type</span></code> takes GUNC's own names: <code class="docutils literal notranslate"><span class="pre">progenomes_2.1</span></code> (default), <code class="docutils literal notranslate"><span class="pre">progenomes_3</span></code>, <code class="docutils literal notranslate"><span class="pre">gtdb_95</span></code> or <code class="docutils literal notranslate"><span class="pre">gtdb_214</span></code>; the pre-2.0.2 values <code class="docutils literal notranslate"><span class="pre">progenomes</span></code> and <code class="docutils literal notranslate"><span class="pre">gtdb</span></code> are mapped to <code class="docutils literal notranslate"><span class="pre">progenomes_2.1</span></code> and <code class="docutils literal notranslate"><span class="pre">gtdb_95</span></code> with a warning.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Output files</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -938,7 +940,7 @@ If a lineage dataset is specified already with <code class="docutils literal not
       </div>
     </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=4f6b6cca"></script>
+      <script src="../../_static/documentation_options.js?v=938a2b41"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
