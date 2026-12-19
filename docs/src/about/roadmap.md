@@ -15,7 +15,7 @@
 - **COMEBin 1.1.0** with a marker seed fallback (`--comebin_seed_fallback`) for samples dominated by one genome; optional embeddings output (`--comebin_save_embeddings`).
 - **SemiBin2 2.6.2**, **MetaBAT2 2.18**, **Binette 1.4.1**; VAMB writes only bins ≥ 200 kb (`--vamb_minfasta`).
 - GUNC 1.1.0 database names (`--gunc_database_type`); SPAdes outputs in one folder per sample; assembly QC in `Assembly/QC-<assembler>/`.
-- Every binner hands over `.fa.gz` bins, so CheckM, GUNC, Tiara, QUAST and sourmash all see the same set of bins (re-release of 2026-12-19).
+- Every binner hands over `.fa.gz` bins, so CheckM, GUNC, Tiara, QUAST and sourmash all see the same set of bins (re-release of 2026-12-20).
 
 ### Done in 2.0.1
 

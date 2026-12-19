@@ -42,7 +42,7 @@
       '--readbased_postprocess failed in the all-sample step'
   };
   // releases published again under the same tag: a copy Nextflow already downloaded keeps the old code until it is pulled
-  var RERELEASED = { '2.0.2': '2026-12-19' };
+  var RERELEASED = { '2.0.2': '2026-12-20' };
   function verParts(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function cmpVer(a, b) {
     var x = verParts(a), y = verParts(b);

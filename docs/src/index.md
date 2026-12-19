@@ -31,7 +31,7 @@ myst:
 **microcosm 2.0.2** (patch release for binning): COMEBin 1.1.0 with a seed fallback for samples dominated by one genome,
 SemiBin2 2.6.2, MetaBAT2 2.18 and Binette 1.4.1; VAMB keeps only bins ≥ 200 kb; GUNC database names fixed; SPAdes files
 get one folder per sample ([changelog](about/changelog.md)).
-**Re-released on 2026-12-19** with fixes for bins that were lost or mislabelled after binning. If you downloaded 2.0.2
+**Re-released on 2026-12-20** with fixes for bins that were lost or mislabelled after binning. If you downloaded 2.0.2
 before that day, run `nextflow pull tnmquann/microcosm -r 2.0.2`.
 2.0.1 mapped sourmash matches to YACHT representatives and made the MultiQC abundance plots follow the datatype parameters.
 2.0.0 added sylph profiling, read-based post-processing, a full bacterial typing and AMR layer, GTDB-Tk and one MultiQC report.
