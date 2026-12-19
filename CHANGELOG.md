@@ -4,13 +4,28 @@
 
 Patch release for the genome-resolved path ([#96](https://github.com/tnmquann/microcosm/issues/96)). Requires Nextflow ≥ 26.04. Binning and bin refinement tools are updated, seven parameters are added, and SPAdes files now get one folder per sample.
 
+> **Re-released on 2026-12-20.** The first 2.0.2 (2026-12-17) lost or mislabelled some bins after binning, as 2.0.1 did; see "Bins lost after binning" below. The version number is unchanged, so a copy you already downloaded stays on the old code until you run `nextflow pull tnmquann/microcosm -r 2.0.2`.
+
+### Fixed: bins lost after binning
+
+These bugs are in 2.0.1 and in the first 2.0.2. Most gave no error message. Check results that used VAMB, `--bin_domain_classification` or DAS Tool with those versions.
+
+- **CheckM stopped on VAMB bins** (exit 1, no bins found). VAMB names its bins `.fna.gz`, the other binners `.fa.gz`, and CheckM looked only for `.fa`. VAMB bins were also missing from the merged GUNC + CheckM table and from the Tiara table. VAMB bins are now renamed to `.fa.gz` right after binning, and the run stops with a clear message if a bin with any other extension gets past that step.
+- **Every raw bin had the domain `unclassified`** in the pipeline's internal records with `--bin_domain_classification`, because the Tiara step returned only uncompressed bins. Raw bins now carry their real domain. The domain is a label: bins of every domain still go on to bin QC, annotation and classification.
+- **Bins with similar names were mixed up in the Tiara step**: handling bin `.1` also took bins `.10`, `.11`, and so on, which could then get the domain of bin `.1`. Names are now matched exactly.
+- **`Binning/Tiara/tiara_summary.tsv` held only half of the bins** with `--postbinning_input both`: the raw-bin and refined-bin tables had the same file name and one replaced the other. There is now one table with both.
+- **DAS Tool bins lost their bin number in the assembly statistics** (`Binning/QC/AssemblyStats/`): `...-s1.23` was written as `...-s1` for every bin of a sample.
+- **Bin refinement stopped on single contigs kept as MetaBAT2 bins** (`<bin set>.unbinned.<N>.fa.gz`); the step that renames bins before refinement now accepts them, and VAMB bins too.
+- **MultiQC bin plots drew one bar per bin instead of one per bin set** for CONCOCT and Binette bins.
+- The sourmash bin manifest now also finds `.fna` and `.fas` files when it is given a folder.
+- Files are passed to each step in a fixed order (by name), so summary tables keep the same row order between runs, and the Tiara step for raw bins no longer reruns on `-resume` because another binner finished first.
+
 ### Fixed
 
 - **GUNC database download failed** with `--run_gunc` and no `--gunc_db`: GUNC 1.1.0 rejects the database names `progenomes` and `gtdb` (`DB progenomes unknown`). `--gunc_database_type` now takes GUNC's own names `progenomes_2.1` (default), `progenomes_3`, `gtdb_95` and `gtdb_214`. The old values still work: `progenomes` becomes `progenomes_2.1` and `gtdb` becomes `gtdb_95`, with a warning. Runs that pass `--gunc_db` are unchanged.
 - **COMEBin produced no bins on samples dominated by one genome.** COMEBin's marker gene step found no seed contigs (all single-copy markers in one copy), so clustering stopped (exit 3). With the new `--comebin_seed_fallback` (default on), the two longest contigs become the seeds, a warning is logged, and COMEBin finishes with its usual bins (≥ 200 kb). COMEBin 1.1.0 also lowers its batch size on its own for small assemblies, which crashed 1.0.4 (fewer than 1024 contigs longer than 1000 bp). A COMEBin run that ends without any bin ≥ 200 kb now finishes with no bins instead of failing. Assemblies with 100 or fewer contigs longer than 1000 bp still stop inside COMEBin (`max_edges` check); as in 2.0.1, that error is ignored and the other binners carry on.
 - **VAMB wrote every cluster as a bin** (`--minfasta 1`): up to tens of thousands of bins per sample, almost all below 200 kb, all sent through refinement and bin QC. VAMB now writes only bins ≥ 200 kb, like MetaBAT2, SemiBin2 and COMEBin; change this with `--vamb_minfasta`. The updated module also fixes the bin rename loop that failed (`mv: can't rename`) on samples with thousands of bins.
 - **SemiBin2 failed on samples without bins**; it now finishes with no bins.
-- **Bin refinement stopped on VAMB bins**: the step that renames bins before DAS Tool or Binette accepted only `.fa` names, and VAMB writes `.fna`. Both are accepted now.
 - **CONCOCT used 25 CPUs for each of its five steps**, though only the clustering step is multi-threaded. The four single-threaded steps now get 1 CPU and 8 GB.
 - `-stub-run` with every binner, both refiners and Tiara now completes (stubs added or fixed for CONCOCT cut-up, Tiara bin classification, sourmash bin sketching, and the binning helper modules).
 
@@ -45,12 +60,25 @@ Patch release for the genome-resolved path ([#96](https://github.com/tnmquann/mi
 - **SPAdes output layout**: files are published to `Assembly/SPAdes/<sample>/` instead of one shared `Assembly/SPAdes/` folder; `params.txt` is now kept too. File names are unchanged (`SPAdes-<sample>.contigs.fa.gz`, ...).
 - **Assembly QC folders moved out of the assembler folders**: MetaQUAST results are published to `Assembly/QC-MEGAHIT/<sample>/` and `Assembly/QC-SPAdes/<sample>/` (before: `Assembly/MEGAHIT/QC/` and `Assembly/SPAdes/QC/`).
 - **Binette bin names** follow the DAS Tool pattern: `<assembler>-BinetteRefined-<sample>_bin<N>.fa` (before: `<assembler>-Binette-<sample>-Refined-<Binette bin name>.fa`). Binette statistics are `Binning/Binette/stats/<assembler>-Binette-<sample>_final_bins_quality_reports.tsv` and `_final_contig_to_bin.tsv`, plus the input bin quality reports in `<assembler>-Binette-<sample>_input_bins_quality_reports/`. Binette 1.4 writes no log file, so `Binning/Binette/logs/` is gone.
+- **VAMB bins are published as `.fa.gz`** (before: `.fna.gz`), in the same folder: `Binning/VAMB/bins/<assembler>-VAMB-<sample>/bins/<assembler>-VAMB-<sample>.<N>.fa.gz`. Names made from the file name change with it: BUSCO folders, annotation files (`<bin>.fa.bakta.*`, `<bin>.fa.prokka.*`), and VAMB rows in the QUAST, BUSCO, CheckM2 and GUNC tables. With `--bin_classifier gtdbtk`, VAMB bins are now classified together with the other raw bins instead of in a separate `_fna_gz` output.
 - SemiBin2 logs are published to `Binning/SemiBin2/logs/<assembler>-SemiBin2-<sample>.log`.
 - COMEBin, SemiBin2 and VAMB report CUDA in the software versions only when a GPU is used.
 
 ### Resuming a 2.0.1 run
 
 `-resume` keeps the work that did not change: read preprocessing, MEGAHIT and SPAdes assemblies (checked), read mapping and contig analysis. Everything from contig depths onwards reruns, because MetaBAT2's depth tool and all binners have new containers or scripts: binning, refinement, bin QC, bin annotation and bin classification. `GUNC_DOWNLOADDB` reruns once (new database name) when `--gunc_db` is not given.
+
+### Resuming a run of the first 2.0.2
+
+All binners stay cached, VAMB and MaxBin2 included; only the short step that renames their bins runs again. These steps rerun:
+
+- bin refinement (DAS Tool or Binette) and everything on refined bins;
+- bin QC and annotation of VAMB and MaxBin2 bins, whose files are new;
+- assembly statistics and sourmash classification of all bins;
+- the Tiara step for bins, and, with `--bin_domain_classification`, annotation of raw bins (their domain is now known);
+- the summary tables and the MultiQC report.
+
+MultiQC reruns on every `-resume`, because its report names the run.
 
 **Full changelog**: [2.0.1...2.0.2](https://github.com/tnmquann/microcosm/compare/2.0.1...2.0.2)
 
