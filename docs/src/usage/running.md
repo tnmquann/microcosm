@@ -73,6 +73,10 @@ When you run the above command, Nextflow automatically pulls the pipeline code f
 nextflow pull tnmquann/microcosm
 ```
 
+:::{important}
+Release 2.0.2 was published again on 2026-12-19 under the same version number. Nextflow does not notice this: if you ran 2.0.2 before that day, run `nextflow pull tnmquann/microcosm -r 2.0.2` once.
+:::
+
 
 ## Version Control
 

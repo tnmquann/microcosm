@@ -142,10 +142,10 @@ Tiara is a contig classifier that identifies the domain (prokarya, eukarya) of c
 - `Taxonomy/Tiara/`
   - `[assembler]-[sample_id].tiara.txt` - Tiara output classifications (with probabilities) for all contigs within the specified sample/group assembly
   - `log_[assembler]-[sample_id].txt` - log file detailing the parameters used by the Tiara model for contig classification.
-- `Binning/Tiara/tiara_summary.tsv` - Summary of Tiara domain classification for all bins.
+- `Binning/Tiara/tiara_summary.tsv` - Summary of Tiara domain classification for all bins (raw and refined bins, following `--postbinning_input`).
 :::
 
-Typically, you would use `tiara_summary.tsv` as the primary file to see which bins or unbins have been classified to which domains at a glance, whereas the files in `Taxonomy/Tiara` provide classifications for each contig.
+Typically, you would use `tiara_summary.tsv` as the primary file to see which bins or unbins have been classified to which domains at a glance, whereas the files in `Taxonomy/Tiara` provide classifications for each contig. The domain is a label: bins of every domain go on to bin QC, annotation and classification.
 
 ### Contigs evaluations
 

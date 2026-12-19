@@ -134,7 +134,7 @@ Note that SemiBin2 does not output what it considers 'unbinned' contigs, therefo
 
 :::{dropdown} Output files
 - `Binning/VAMB/`
-  - `bins/[assembler]-[binner]-[sample_id]/bins/[assembler]-[binner]-[sample_id].*.fna.gz`: Genome bins retrieved from input assembly.
+  - `bins/[assembler]-[binner]-[sample_id]/bins/[assembler]-[binner]-[sample_id].*.fa.gz`: Genome bins retrieved from input assembly (`.fna.gz` in 2.0.1 and in the first 2.0.2).
   - `stats/[assembler]-[binner]-[sample_id]/vae_clusters_metadata.tsv`: TSV describing the metadata of the output bin clusters.
   - `stats/[assembler]-[binner]-[sample_id]/vae_clusters_split.tsv`: TSV defining the output bin clusters if binsplitting enabled.
   - `stats/[assembler]-[binner]-[sample_id]/vae_clusters_unsplit.tsv`: TSV defining the output bin clusters without binsplitting.
