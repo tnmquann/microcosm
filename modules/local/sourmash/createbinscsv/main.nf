@@ -36,9 +36,10 @@ process CREATE_BINS_CSV {
     
     # Also check in subdirectories if any
     if [ -d "${bins_dir}" ]; then
-        find "${bins_dir}" -type f \\( -name "*.fa" -o -name "*.fasta" -o -name "*.fa.gz" -o -name "*.fasta.gz" \\) | while read bin_file; do
+        # -L: Nextflow stages the folder as a symlink
+        find -L "${bins_dir}" -type f \\( -name "*.fa" -o -name "*.fasta" -o -name "*.fna" -o -name "*.fas" -o -name "*.fa.gz" -o -name "*.fasta.gz" -o -name "*.fna.gz" -o -name "*.fas.gz" \\) | sort | while read -r bin_file; do
             # Extract just the filename without path and extensions (including .gz)
-            bin_name=\$(basename "\${bin_file}" | sed 's/\\.fa\\.gz\$//' | sed 's/\\.fasta\\.gz\$//' | sed 's/\\.fa\$//' | sed 's/\\.fasta\$//')
+            bin_name=\$(basename "\${bin_file}" | sed -E 's/\\.(fa|fasta|fna|fas)(\\.gz)?\$//')
             # Get full path to the bin file
             full_path=\$(realpath "\${bin_file}")
             # Add entry to CSV (protein_filename column left empty as per requirement)
@@ -48,7 +49,7 @@ process CREATE_BINS_CSV {
 
     # Check if any bins were found
     if [ \$(wc -l < ${prefix}_mag.csv) -eq 1 ]; then
-        echo "ERROR: No .fa, .fasta, .fa.gz, or .fasta.gz files found"
+        echo "ERROR: No FASTA files found (.fa, .fasta, .fna, .fas, optionally .gz)"
         echo "Working directory contents:"
         ls -lah
         exit 1

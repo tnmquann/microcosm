@@ -38,9 +38,14 @@ def bin_name(name: str) -> str:
     return EXT.sub("", Path(name.strip()).name)
 
 
+# bin id at the end of a bin name: .<id> (most binners), .unbinned.<N> (single contigs split from the MetaBAT2 unbinned file),
+# _<N> (CONCOCT), _bin<N> (Binette)
+BIN_ID = re.compile(r"(?<=-CONCOCT-)(.+)_\d+$|(?<=-BinetteRefined-)(.+)_bin\d+$|(\.unbinned)?\.[^.]+$")
+
+
 def bin_set(name: str) -> str:
-    """Bin set label: bin name without its trailing '.<bin id>'."""
-    return name.rsplit(".", 1)[0] if "." in name else name
+    """Bin set label: bin name without its trailing bin id."""
+    return BIN_ID.sub(lambda match: match.group(1) or match.group(2) or "", name)
 
 
 def read_table(path: Path, delimiter: str) -> list[dict]:

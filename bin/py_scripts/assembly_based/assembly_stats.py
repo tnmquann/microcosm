@@ -2,7 +2,7 @@
 
 # Calculates assembly statistics for each assembled genome in a directory.
 
-__version__ = '0.1.1'
+__version__ = '0.1.2'
 __date__ = '27-10-2025'
 __author__ = 'D.J.BERGER, Quan TNM'
 
@@ -11,6 +11,7 @@ __author__ = 'D.J.BERGER, Quan TNM'
 import argparse
 import csv
 import gzip
+import re
 import sys
 from itertools import chain
 from pathlib import Path
@@ -19,6 +20,13 @@ from Bio import SeqIO
 from Bio.Seq import Seq
 
 ###### Functions
+
+# FASTA extensions read from --fasta_dir
+FASTA_SUFFIX = re.compile(r"\.(fa|fasta|fna|fas)(\.gz)?$")
+
+# Bin name: file name without the FASTA extension only (names carry a bin number after a dot: x.23.fa -> x.23)
+def bin_name_of(path) -> str:
+    return FASTA_SUFFIX.sub("", Path(path).name)
 
 # Scaffold stats
 def calculate_scaffold_stats(records: list) -> tuple:
@@ -151,36 +159,31 @@ def main():
             "GC_perc", "gaps_count", "gaps_sum_bp", "gaps_perc"
         ])
 
-        # Find and process FASTA files (supporting .fasta, .fa, .fna, and their .gz variants)
-        fasta_patterns = [
-            "*.fasta", "*.fa", "*.fna", "*.fasta.gz", "*.fa.gz", "*.fna.gz"
-        ]
-        for pattern in fasta_patterns:
-            for file_path in fasta_dir.glob(pattern):
-                try:
-                    # Extract bin_name as the filename without extensions
-                    bin_name = Path(file_path.stem).stem
-                    # Parse records, handling gzipped files
-                    if str(file_path).endswith('.gz'):
-                        with gzip.open(file_path, 'rt') as f:
-                            records = list(SeqIO.parse(f, "fasta"))
-                    else:
-                        records = list(SeqIO.parse(file_path, "fasta"))
-                    if not records:
-                        print(f"Warning: No records in {file_path.name}. Skipping.")
-                        continue
-                    count, s_n50, gap_sum, total_asm, s_n90, gc_cont, gap_perc = (
-                        calculate_scaffold_stats(records)
-                    )
-                    c_count, c_n50, gap_count, c_n90 = (
-                        calculate_contig_stats(records, args.gap)
-                    )
-                    write_stats_to_file(
-                        bin_name, count, s_n50, c_count, c_n50, gap_count,
-                        gap_sum, total_asm, s_n90, c_n90, gc_cont, gap_perc, csvfile
-                    )
-                except Exception as e:
-                    print(f"Error processing {file_path.name}: {e}. Skipping.")
+        # Find and process FASTA files (.fa, .fasta, .fna, .fas and their .gz variants), in name order
+        for file_path in sorted(path for path in fasta_dir.iterdir() if FASTA_SUFFIX.search(path.name)):
+            try:
+                bin_name = bin_name_of(file_path)
+                # Parse records, handling gzipped files
+                if str(file_path).endswith('.gz'):
+                    with gzip.open(file_path, 'rt') as f:
+                        records = list(SeqIO.parse(f, "fasta"))
+                else:
+                    records = list(SeqIO.parse(file_path, "fasta"))
+                if not records:
+                    print(f"Warning: No records in {file_path.name}. Skipping.")
+                    continue
+                count, s_n50, gap_sum, total_asm, s_n90, gc_cont, gap_perc = (
+                    calculate_scaffold_stats(records)
+                )
+                c_count, c_n50, gap_count, c_n90 = (
+                    calculate_contig_stats(records, args.gap)
+                )
+                write_stats_to_file(
+                    bin_name, count, s_n50, c_count, c_n50, gap_count,
+                    gap_sum, total_asm, s_n90, c_n90, gc_cont, gap_perc, csvfile
+                )
+            except Exception as e:
+                print(f"Error processing {file_path.name}: {e}. Skipping.")
 
 if __name__ == "__main__":
     main()
