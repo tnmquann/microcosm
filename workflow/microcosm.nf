@@ -16,6 +16,7 @@ include {
     DOMAIN_CLASSIFICATION as DOMAIN_CLASSIFICATION_RAW
     DOMAIN_CLASSIFICATION as DOMAIN_CLASSIFICATION_REFINED
 } from '../subworkflows/local/domain_classification/main'
+include { CSVTK_CONCAT as TIARA_SUMMARY } from '../modules/nf-core/csvtk/concat/main'
 include { BIN_ANNOTATION } from '../subworkflows/local/bin_annotation/main'
 include { BIN_CLASSIFICATION } from '../subworkflows/local/bin_classification/main'
 include { GENOME_INPUT_AND_BACTERIAL_ROUTING } from '../subworkflows/local/genome_input_bacterial_routing/main'
@@ -27,7 +28,7 @@ include { BACTERIAL_TOOL_SUMMARY } from '../modules/local/bacterial/tool_summary
 include { REPORTING } from '../subworkflows/local/reporting/main'
 include { BACTERIAL_MULTIQC_TABLE } from '../modules/local/bacterial/multiqc_table/main'
 include { paramsSummaryMap } from 'plugin/nf-schema'
-include { yachtSkipped; readbasedTaxotools; binqcTools } from '../subworkflows/local/utils_microcosm/main'
+include { yachtSkipped; readbasedTaxotools; binqcTools; sortByName } from '../subworkflows/local/utils_microcosm/main'
 include { READ_BASED_SYLPH } from '../subworkflows/local/read_based_sylph/main'
 include { MICROCOSM_MULTIQC_TABLES } from '../modules/local/finalize/microcosm_multiqc_tables/main'
 include { BIN_MULTIQC_TABLES } from '../modules/local/finalize/bin_multiqc_tables/main'
@@ -451,42 +452,12 @@ workflow MICROCOSM {
                     // ============================================
                     // FIX: Run DOMAIN_CLASSIFICATION BEFORE refinement
                     // ============================================
+                    def ch_tiara_tables = channel.empty()
                     if (params.bin_domain_classification && (params.skip_binning_refinement || params.postbinning_input != 'refined_bins_only')) {
-                        // Group raw bins by assembly for domain classification
-                        ch_bins_for_classification = ch_raw_bins
-                            .map { meta, bin ->
-                                def meta_clean = meta.clone()
-                                meta_clean.remove('bin_id')
-                                def group_key = "${meta_clean.id}_${meta_clean.assembler}"
-                                [group_key, meta_clean, bin]
-                            }
-                            .groupTuple(by: 0)
-                            .map { _key, metas, bins ->
-                                [metas[0], bins.flatten()]
-                            }
-
-                        DOMAIN_CLASSIFICATION_RAW(all_assemblies, ch_bins_for_classification)
+                        DOMAIN_CLASSIFICATION_RAW(all_assemblies, ch_raw_bins)
+                        ch_raw_bins = DOMAIN_CLASSIFICATION_RAW.out.classified_bins
+                        ch_tiara_tables = ch_tiara_tables.mix(DOMAIN_CLASSIFICATION_RAW.out.bin_classifications)
                         binning_versions_ch = binning_versions_ch.mix(DOMAIN_CLASSIFICATION_RAW.out.versions)
-                        tool_mqc_ch = tool_mqc_ch.mix(DOMAIN_CLASSIFICATION_RAW.out.bin_classifications.map { _meta, tsv -> ['tiara_bins', tsv] })
-
-                        // Add domain metadata to raw bins
-                        ch_domain_map = DOMAIN_CLASSIFICATION_RAW.out.classified_bins
-                            .map { meta, bin ->
-                                def bin_basename = bin.baseName
-                                [bin_basename, meta.domain]
-                            }
-
-                        ch_raw_bins = ch_raw_bins
-                            .map { meta, bin ->
-                                def bin_basename = bin.baseName
-                                [bin_basename, meta, bin]
-                            }
-                            .join(ch_domain_map, by: 0, remainder: true)
-                            .map { _bin_basename, meta, bin, domain ->
-                                def meta_new = meta.clone()
-                                meta_new.domain = domain ?: 'unclassified'
-                                [meta_new, bin]
-                            }
                     }
 
                     // ============================================
@@ -528,7 +499,7 @@ workflow MICROCOSM {
 
                     if (!params.skip_binning_refinement) {
 
-                        // Group bins for refinement (remove domain to group all together)
+                        // Group bins for refinement (remove domain to group all together; BINNING_REFINEMENT sorts each group)
                         ch_bins_for_refinement = ch_raw_bins
                             .map { meta, bin ->
                                 def meta_clean = meta.clone()
@@ -555,25 +526,24 @@ workflow MICROCOSM {
                         // Classify refined bins separately because refined bin names
                         // do not match the original raw-bin basenames.
                         if (params.bin_domain_classification && params.postbinning_input != 'raw_bins_only') {
-                            ch_refined_bins_for_classification = ch_refined_bins
-                                .map { meta, bin ->
-                                    def meta_clean = meta.clone()
-                                    meta_clean.remove('bin_id')
-                                    def group_key = "${meta_clean.id}_${meta_clean.assembler}"
-                                    [group_key, meta_clean, bin]
-                                }
-                                .groupTuple(by: 0)
-                                .map { _key, metas, bins ->
-                                    [metas[0], bins.flatten()]
-                                }
-
-                            DOMAIN_CLASSIFICATION_REFINED(all_assemblies, ch_refined_bins_for_classification)
+                            DOMAIN_CLASSIFICATION_REFINED(all_assemblies, ch_refined_bins)
                             ch_refined_bins = DOMAIN_CLASSIFICATION_REFINED.out.classified_bins
+                            ch_tiara_tables = ch_tiara_tables.mix(DOMAIN_CLASSIFICATION_REFINED.out.bin_classifications)
                             binning_versions_ch = binning_versions_ch.mix(DOMAIN_CLASSIFICATION_REFINED.out.versions)
-                            tool_mqc_ch = tool_mqc_ch.mix(DOMAIN_CLASSIFICATION_REFINED.out.bin_classifications.map { _meta, tsv -> ['tiara_bins', tsv] })
                         }
-                        
+
                         binning_versions_ch = binning_versions_ch.mix(BINNING_REFINEMENT.out.versions)
+                    }
+
+                    // One Binning/Tiara/tiara_summary.tsv for raw and refined bins (two tasks would overwrite each other's file)
+                    if (params.bin_domain_classification) {
+                        TIARA_SUMMARY(
+                            ch_tiara_tables.map { _meta, tsv -> tsv }.collect().map { tables -> [[id: 'tiara_summary'], sortByName(tables)] },
+                            'tsv',
+                            'tsv'
+                        )
+                        binning_versions_ch = binning_versions_ch.mix(TIARA_SUMMARY.out.versions_csvtk)
+                        tool_mqc_ch = tool_mqc_ch.mix(ch_tiara_tables.map { _meta, tsv -> ['tiara_bins', tsv] })
                     }
 
                     // Determine input for post-binning steps
@@ -609,6 +579,7 @@ workflow MICROCOSM {
                                 [meta_clean, bin]
                             }
                             .groupTuple()
+                            .map { meta, bins -> [meta, sortByName(bins)] }
 
                         BIN_QC(ch_bins_for_qc, ch_checkm2_db)
                         binqc_versions_ch = BIN_QC.out.versions ?: channel.empty()
@@ -734,7 +705,10 @@ workflow MICROCOSM {
                 bacterial_summary_tables_ch
                     .map { module, tool, genome_id, table -> tuple([module, tool], genome_id, table) }
                     .groupTuple()
-                    .map { key, genome_ids, tables -> tuple(key[0], key[1], genome_ids, tables) },
+                    .map { key, genome_ids, tables ->
+                        def rows = [genome_ids, tables].transpose().sort(false) { a, b -> a[0].toString() <=> b[0].toString() }
+                        tuple(key[0], key[1], rows.collect { row -> row[0] }, rows.collect { row -> row[1] })
+                    },
                 deriveReadbasedBatchPrefix(params.outdir),
                 file("${projectDir}/bin/py_scripts/bacterial_analysis/summarize_tool_tables.py", checkIfExists: true)
             )
@@ -776,14 +750,14 @@ workflow MICROCOSM {
                 .mix(binqc_summary_ch.map { summary -> ['qc', summary] }, binqc_quast_summary_ch.map { summary -> ['quast', summary] })
                 .collect(flat: false)
             BIN_MULTIQC_TABLES(
-                bin_mqc_inputs.map { rows -> rows.findAll { row -> row[0] == 'taxgenome' }.collect { row -> row[1] } },
-                bin_mqc_inputs.map { rows -> rows.findAll { row -> row[0] == 'qc' }.collect { row -> row[1] } },
-                bin_mqc_inputs.map { rows -> rows.findAll { row -> row[0] == 'quast' }.collect { row -> row[1] } },
+                bin_mqc_inputs.map { rows -> sortByName(rows.findAll { row -> row[0] == 'taxgenome' }.collect { row -> row[1] }) },
+                bin_mqc_inputs.map { rows -> sortByName(rows.findAll { row -> row[0] == 'qc' }.collect { row -> row[1] }) },
+                bin_mqc_inputs.map { rows -> sortByName(rows.findAll { row -> row[0] == 'quast' }.collect { row -> row[1] }) },
                 file("${projectDir}/bin/py_scripts/assembly_based/bin_multiqc.py", checkIfExists: true)
             )
             // RGI bwt (reads) and the bin/genome tools without a MultiQC module: one task per tool
             TOOL_MULTIQC(
-                tool_mqc_ch.mix(read_based_rgi_ch.map { _meta, rgi_dir -> ['rgi_bwt', rgi_dir] }).groupTuple(),
+                tool_mqc_ch.mix(read_based_rgi_ch.map { _meta, rgi_dir -> ['rgi_bwt', rgi_dir] }).groupTuple().map { tool, tables -> [tool, sortByName(tables)] },
                 file("${projectDir}/bin/py_scripts/multiqc/tool_multiqc.py", checkIfExists: true)
             )
             multiqc_files_ch = multiqc_files_ch.mix(

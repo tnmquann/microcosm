@@ -12,6 +12,7 @@ include { SAMTOOLS_COVERAGE } from '../../../modules/local/samtools/coverage/mai
 // Annotation modules
 include { PROKKA } from '../../../modules/nf-core/prokka/main'
 include { TOOL_MULTIQC } from '../../../modules/local/finalize/tool_multiqc/main'
+include { sortByName } from '../utils_microcosm/main'
 
 // [meta, file(s)] channel -> [tool, file] pairs for TOOL_MULTIQC (a single Path is not split into its name parts)
 def toolFiles(tool, ch) {
@@ -160,7 +161,7 @@ workflow CONTIG_ANALYSIS {
         if (!params.skip_skani_search && params.skani_db) {
             ch_tool_files = ch_tool_files.mix(toolFiles('skani', ch_skani_results.mix(SEQKIT_FX2TAB.out.text)))
         }
-        TOOL_MULTIQC(ch_tool_files.groupTuple(), file("${projectDir}/bin/py_scripts/multiqc/tool_multiqc.py", checkIfExists: true))
+        TOOL_MULTIQC(ch_tool_files.groupTuple().map { tool, tables -> [tool, sortByName(tables)] }, file("${projectDir}/bin/py_scripts/multiqc/tool_multiqc.py", checkIfExists: true))
         ch_multiqc_files = ch_multiqc_files.mix(TOOL_MULTIQC.out.tables.flatten())
     }
 

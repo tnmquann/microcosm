@@ -127,8 +127,9 @@ workflow BINNING_BAMABUND {
         }
         .groupTuple(by: 0)
         .map { _key, metas, bams, bais ->
-            // Use the first meta as representative
-            [metas[0], bams, bais]
+            // Use the first meta as representative; BAM and BAI stay paired, in name order
+            def pairs = [bams, bais].transpose().sort(false) { a, b -> a[0].name <=> b[0].name }
+            [metas[0], pairs.collect { pair -> pair[0] }, pairs.collect { pair -> pair[1] }]
         }
 
     emit:

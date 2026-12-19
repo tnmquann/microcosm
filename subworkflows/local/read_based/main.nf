@@ -16,7 +16,7 @@ include { PROCESS_READBASED_RESULTS } from '../../../modules/local/finalize/proc
 include { POSTPROCESS_READBASED } from '../../../modules/local/finalize/postprocess_readbased/main'
 include { RGI_PREPARECARDDB } from '../../../modules/local/rgi/preparecarddb/main'
 include { RGI_BWT } from '../../../modules/local/rgi/bwt/main'
-include { pathList; yachtSkipped } from '../utils_microcosm/main'
+include { pathList; yachtSkipped; sortByName } from '../utils_microcosm/main'
 
 def deriveReadbasedBatchPrefix(outdir) {
     def normalized = outdir?.toString()?.trim()?.replaceAll('/+$', '')
@@ -102,6 +102,7 @@ workflow READ_BASED {
             [meta_batch, merged_file]
         }
         .groupTuple()
+        .map { meta, merged_files -> [meta, sortByName(merged_files)] }
 
     CREATE_READS_CSV(ch_merged_grouped)
     versions_ch = versions_ch.mix(CREATE_READS_CSV.out.versions.first())
