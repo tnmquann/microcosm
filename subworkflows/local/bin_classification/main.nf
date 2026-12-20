@@ -16,7 +16,7 @@ include { SOURMASH_TAXGENOME }              from '../../../modules/local/sourmas
 include { GTDBTK_CLASSIFYWF }               from '../../../modules/nf-core/gtdbtk/classifywf/main'
 include { GTDBTK_TAXGENOME }                from '../../../modules/local/gtdbtk/taxgenome/main'
 include { COMBINE_FASTMULTIGATHER_RESULTS as COMBINE_GTDBTK_RESULTS } from '../../../modules/local/finalize/combine_fastmultigather_results/main'
-include { pathList; binClassifier } from '../utils_microcosm/main'
+include { pathList; binClassifier; sortByName } from '../utils_microcosm/main'
 
 // GTDB-Tk --extension of a bin file (all genomes of one GTDB-Tk call must share it)
 def gtdbtkExtension(genome) {
@@ -59,7 +59,7 @@ workflow BIN_CLASSIFICATION {
                 [[batch, extension], bin]
             }
             .groupTuple()
-            .map { key, bins -> [[id: key[0], gtdbtk_extension: key[1]], bins] }
+            .map { key, bins -> [[id: key[0], gtdbtk_extension: key[1]], sortByName(bins)] }
 
         GTDBTK_CLASSIFYWF(
             ch_gtdbtk_input,
@@ -79,7 +79,7 @@ workflow BIN_CLASSIFICATION {
             ch_genome_classification
                 .map { meta, csv -> [meta.id, csv] }
                 .groupTuple()
-                .map { id, csvs -> [[id: id, file_type: 'taxgenome'], csvs.flatten()] }
+                .map { id, csvs -> [[id: id, file_type: 'taxgenome'], sortByName(csvs)] }
         )
         ch_versions = ch_versions.mix(COMBINE_GTDBTK_RESULTS.out.versions)
         ch_combined_taxgenome = COMBINE_GTDBTK_RESULTS.out.combined_csv
@@ -101,6 +101,7 @@ workflow BIN_CLASSIFICATION {
                 [meta_clean, bin]
             }
             .groupTuple()
+            .map { meta, bins -> [meta, sortByName(bins)] }
 
         // Create CSV files for each group
         CREATE_BINS_CSV(ch_bins_grouped)
@@ -165,7 +166,7 @@ workflow BIN_CLASSIFICATION {
             }
             .groupTuple(by: 0)
             .map { _id, metas, csvs ->
-                [metas[0], csvs.flatten()]
+                [metas[0], sortByName(csvs)]
             }
 
         COMBINE_FASTMULTIGATHER_RESULTS(ch_gather_for_combine)
@@ -182,7 +183,7 @@ workflow BIN_CLASSIFICATION {
             }
             .groupTuple(by: 0)
             .map { _id, metas, csvs ->
-                [metas[0], csvs.flatten()]
+                [metas[0], sortByName(csvs)]
             }
 
         COMBINE_TAXANNOTATE_RESULTS(ch_taxannotate_for_combine)
@@ -198,7 +199,7 @@ workflow BIN_CLASSIFICATION {
             }
             .groupTuple(by: 0)
             .map { _id, metas, csvs ->
-                [metas[0], csvs.flatten()]
+                [metas[0], sortByName(csvs)]
             }
 
         COMBINE_TAXGENOME_RESULTS(ch_taxgenome_for_combine)

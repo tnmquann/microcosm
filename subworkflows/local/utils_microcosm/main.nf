@@ -18,6 +18,12 @@ def pathList(value, param_name) {
     return paths.collect { path_text -> file(path_text, checkIfExists: true) }
 }
 
+// Files in one fixed order (name, then path). groupTuple() and collect() keep task-completion order, so tables concatenated from
+// such a list would change their row order between runs.
+def sortByName(files) {
+    return [files].flatten().sort(false) { a, b -> a.name <=> b.name ?: a.toString() <=> b.toString() }
+}
+
 // --bin_classifier: sourmash (default) or gtdbtk; both give GTDB lineages to the bacterial routing.
 def binClassifier() {
     def classifier = (params.bin_classifier ?: 'sourmash').toString().trim().toLowerCase()

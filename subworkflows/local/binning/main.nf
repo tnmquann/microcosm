@@ -15,6 +15,7 @@ include { GUNZIP as GUNZIP_ASSEMBLIES_CONCOCT                          } from '.
 // Include local modules
 include { CONVERT_DEPTHS                        } from '../../../modules/local/convert_depths/main'
 include { ADJUST_MAXBIN2_EXT                    } from '../../../modules/local/adjust_maxbin2_ext/main'
+include { ADJUST_MAXBIN2_EXT as ADJUST_VAMB_EXT } from '../../../modules/local/adjust_maxbin2_ext/main'
 include { SPLIT_FASTA                           } from '../../../modules/local/split_fasta/main'
 
 // Include nf-core subworkflow
@@ -243,7 +244,10 @@ workflow BINNING {
         VAMB_BIN(ch_vamb_input)
         versions_ch = versions_ch.mix(VAMB_BIN.out.versions_vamb)
 
-        ch_vamb_bins = VAMB_BIN.out.bins
+        // VAMB writes .fna.gz; renamed here so that every consumer sees one extension
+        ADJUST_VAMB_EXT(VAMB_BIN.out.bins)
+
+        ch_vamb_bins = ADJUST_VAMB_EXT.out.renamed_bins
             .transpose()
             .map { meta, bin ->
                 def meta_new = meta.clone()
@@ -252,13 +256,20 @@ workflow BINNING {
             }
     }
 
-    // Combine all bins from all binners
+    // Combine all bins from all binners. Bin QC, refinement and the domain step rely on one extension (CheckM -x, contig2bin,
+    // GUNC/CheckM names); another one loses bins without an error, so it stops the run here.
     ch_all_bins = ch_metabat2_bins
         .mix(ch_maxbin2_bins)
         .mix(ch_concoct_bins)
         .mix(ch_comebin_bins)
         .mix(ch_semibin_bins)
         .mix(ch_vamb_bins)
+        .map { meta, bin ->
+            if (!bin.name.endsWith('.fa.gz')) {
+                error("BINNING: ${meta.binner} bin '${bin.name}' is not a .fa.gz file; rename it in subworkflows/local/binning")
+            }
+            [meta, bin]
+        }
 
     emit:
     metabat2_bins   = ch_metabat2_bins
@@ -267,6 +278,6 @@ workflow BINNING {
     comebin_bins    = ch_comebin_bins
     semibin_bins    = ch_semibin_bins
     vamb_bins       = ch_vamb_bins
-    all_bins        = ch_all_bins
+    all_bins        = ch_all_bins         // [meta, <assembler>-<binner>-<id>*.fa.gz], one bin per item
     versions        = versions_ch
 }

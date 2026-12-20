@@ -286,7 +286,7 @@ def tiara_bins(paths: list[Path], _top: int) -> list:
             count[label if label in TIARA_CLASSES else "unknown"] += 1
         counts[sample_name(path)] = {label: count[label] for label in TIARA_CLASSES}
     return [bargraph("microcosm_bin_tiara", "Bins: domains (Tiara)", "Domain of each bin from the Tiara classification of its "
-                     "contigs (--bin_domain_classification). Only prokaryotic bins go on to bin QC, annotation and classification.",
+                     "contigs (--bin_domain_classification). The domain is a label: bins of every domain go on to bin QC, annotation and classification.",
                      TIARA_CLASSES, [counts], ["Bins"])]
 
 
