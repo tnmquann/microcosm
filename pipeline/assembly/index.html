@@ -430,10 +430,10 @@ data-aria-dark="Switch to auto color mode">
 <li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">log_[assembler]-[sample_id].txt</span></code> - log file detailing the parameters used by the Tiara model for contig classification.</p></li>
 </ul>
 </li>
-<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">Binning/Tiara/tiara_summary.tsv</span></code> - Summary of Tiara domain classification for all bins.</p></li>
+<li><p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">Binning/Tiara/tiara_summary.tsv</span></code> - Summary of Tiara domain classification for all bins (raw and refined bins, following <code class="docutils literal notranslate"><span class="pre">--postbinning_input</span></code>).</p></li>
 </ul>
 </div>
-</details><p>Typically, you would use <code class="docutils literal notranslate"><span class="pre">tiara_summary.tsv</span></code> as the primary file to see which bins or unbins have been classified to which domains at a glance, whereas the files in <code class="docutils literal notranslate"><span class="pre">Taxonomy/Tiara</span></code> provide classifications for each contig.</p>
+</details><p>Typically, you would use <code class="docutils literal notranslate"><span class="pre">tiara_summary.tsv</span></code> as the primary file to see which bins or unbins have been classified to which domains at a glance, whereas the files in <code class="docutils literal notranslate"><span class="pre">Taxonomy/Tiara</span></code> provide classifications for each contig. The domain is a label: bins of every domain go on to bin QC, annotation and classification.</p>
 </section>
 </section>
 <section id="contigs-evaluations">

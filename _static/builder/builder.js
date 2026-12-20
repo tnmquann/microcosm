@@ -34,11 +34,15 @@
   var FIXES = {
     '2.0.2': 'the GUNC database download failed (GUNC 1.1.0 rejects "progenomes" / "gtdb"); COMEBin made no bins for ' +
       'samples dominated by one genome; VAMB wrote every cluster as a bin (thousands below 200 kb); SemiBin2 failed on ' +
-      'samples without bins; CONCOCT reserved 25 CPUs for single-threaded steps; bin refinement stopped on VAMB bins',
+      'samples without bins; CONCOCT reserved 25 CPUs for single-threaded steps; ' +
+      'bins were lost or mislabelled after binning (CheckM stopped on VAMB bins, VAMB bins were missing from the merged ' +
+      'GUNC + CheckM table, raw bins got no Tiara domain, DAS Tool bins lost their number in the assembly statistics)',
     '2.0.1': 'sourmash matches to genomes that YACHT dereplicated away were reported as unclassified; the MultiQC ' +
       'abundance plots ignored --microcosm_datatype / --sylph_datatype; --enable_singlesketch with ' +
       '--readbased_postprocess failed in the all-sample step'
   };
+  // releases published again under the same tag: a copy Nextflow already downloaded keeps the old code until it is pulled
+  var RERELEASED = { '2.0.2': '2026-12-20' };
   function verParts(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function cmpVer(a, b) {
     var x = verParts(a), y = verParts(b);
@@ -1119,7 +1123,7 @@
           } }));
       }
     }
-    out.push(paramToggle('bin_domain_classification', 'Sort genomes into bacteria, archaea and eukaryotes?', 'Useful for environmental or food samples that hold fungi or protists: their bins are labelled before annotation. Uses Tiara.'));
+    out.push(paramToggle('bin_domain_classification', 'Sort genomes into bacteria, archaea and eukaryotes?', 'Useful for environmental or food samples that hold fungi or protists: their bins are labelled in a table, and all of them still go on to the next steps. Uses Tiara.'));
     return out;
   }
 
@@ -1258,6 +1262,11 @@
       (fixes.length ? ' Fixed in newer releases: ' + fixes.join(' · ') + '.' : '');
     var f = field({ label: 'Pipeline version', help: help }, select);
     f.querySelector('.mcb-label').appendChild(h('span', { class: 'mcb-flag' }, '-r'));
+    if (RERELEASED[cur]) {
+      f.appendChild(h('p', { class: 'mcb-help', id: 'nf-rereleased' }, cur + ' was published again on ' + RERELEASED[cur] +
+        ' with more fixes. If you downloaded it before that day, first run ',
+        h('code', null, 'nextflow pull tnmquann/microcosm -r ' + cur), '.'));
+    }
     return f;
   }
   function nfText(key, label, placeholder, help) {

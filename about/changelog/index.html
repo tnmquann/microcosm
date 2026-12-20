@@ -138,11 +138,13 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#id1">2.0.2 - 2026-12-17</a><ul>
+<li><a class="reference internal" href="#fixed-bins-lost-after-binning">Fixed: bins lost after binning</a></li>
 <li><a class="reference internal" href="#fixed">Fixed</a></li>
 <li><a class="reference internal" href="#tool-versions">Tool versions</a></li>
 <li><a class="reference internal" href="#added">Added</a></li>
 <li><a class="reference internal" href="#changed">Changed</a></li>
 <li><a class="reference internal" href="#resuming-a-2-0-1-run">Resuming a 2.0.1 run</a></li>
+<li><a class="reference internal" href="#resuming-a-run-of-the-first-2-0-2">Resuming a run of the first 2.0.2</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#id2">2.0.1 - 2026-12-03</a><ul>
@@ -201,6 +203,24 @@ data-aria-dark="Switch to auto color mode">
 <section id="id1">
 <h2>2.0.2 - 2026-12-17<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p>Patch release for the genome-resolved path (<a class="reference external" href="https://github.com/tnmquann/microcosm/issues/96">#96</a>). Requires Nextflow ≥ 26.04. Binning and bin refinement tools are updated, seven parameters are added, and SPAdes files now get one folder per sample.</p>
+<blockquote>
+<div><p><strong>Re-released on 2026-12-20.</strong> The first 2.0.2 (2026-12-17) lost or mislabelled some bins after binning, as 2.0.1 did; see &quot;Bins lost after binning&quot; below. The version number is unchanged, so a copy you already downloaded stays on the old code until you run <code class="docutils literal notranslate"><span class="pre">nextflow</span> <span class="pre">pull</span> <span class="pre">tnmquann/microcosm</span> <span class="pre">-r</span> <span class="pre">2.0.2</span></code>.</p>
+</div></blockquote>
+<section id="fixed-bins-lost-after-binning">
+<h3>Fixed: bins lost after binning<a class="headerlink" href="#fixed-bins-lost-after-binning" title="Link to this heading">¶</a></h3>
+<p>These bugs are in 2.0.1 and in the first 2.0.2. Most gave no error message. Check results that used VAMB, <code class="docutils literal notranslate"><span class="pre">--bin_domain_classification</span></code> or DAS Tool with those versions.</p>
+<ul class="simple">
+<li><p><strong>CheckM stopped on VAMB bins</strong> (exit 1, no bins found). VAMB names its bins <code class="docutils literal notranslate"><span class="pre">.fna.gz</span></code>, the other binners <code class="docutils literal notranslate"><span class="pre">.fa.gz</span></code>, and CheckM looked only for <code class="docutils literal notranslate"><span class="pre">.fa</span></code>. VAMB bins were also missing from the merged GUNC + CheckM table and from the Tiara table. VAMB bins are now renamed to <code class="docutils literal notranslate"><span class="pre">.fa.gz</span></code> right after binning, and the run stops with a clear message if a bin with any other extension gets past that step.</p></li>
+<li><p><strong>Every raw bin had the domain <code class="docutils literal notranslate"><span class="pre">unclassified</span></code></strong> in the pipeline's internal records with <code class="docutils literal notranslate"><span class="pre">--bin_domain_classification</span></code>, because the Tiara step returned only uncompressed bins. Raw bins now carry their real domain. The domain is a label: bins of every domain still go on to bin QC, annotation and classification.</p></li>
+<li><p><strong>Bins with similar names were mixed up in the Tiara step</strong>: handling bin <code class="docutils literal notranslate"><span class="pre">.1</span></code> also took bins <code class="docutils literal notranslate"><span class="pre">.10</span></code>, <code class="docutils literal notranslate"><span class="pre">.11</span></code>, and so on, which could then get the domain of bin <code class="docutils literal notranslate"><span class="pre">.1</span></code>. Names are now matched exactly.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">Binning/Tiara/tiara_summary.tsv</span></code> held only half of the bins</strong> with <code class="docutils literal notranslate"><span class="pre">--postbinning_input</span> <span class="pre">both</span></code>: the raw-bin and refined-bin tables had the same file name and one replaced the other. There is now one table with both.</p></li>
+<li><p><strong>DAS Tool bins lost their bin number in the assembly statistics</strong> (<code class="docutils literal notranslate"><span class="pre">Binning/QC/AssemblyStats/</span></code>): <code class="docutils literal notranslate"><span class="pre">...-s1.23</span></code> was written as <code class="docutils literal notranslate"><span class="pre">...-s1</span></code> for every bin of a sample.</p></li>
+<li><p><strong>Bin refinement stopped on single contigs kept as MetaBAT2 bins</strong> (<code class="docutils literal notranslate"><span class="pre">&lt;bin</span> <span class="pre">set&gt;.unbinned.&lt;N&gt;.fa.gz</span></code>); the step that renames bins before refinement now accepts them, and VAMB bins too.</p></li>
+<li><p><strong>MultiQC bin plots drew one bar per bin instead of one per bin set</strong> for CONCOCT and Binette bins.</p></li>
+<li><p>The sourmash bin manifest now also finds <code class="docutils literal notranslate"><span class="pre">.fna</span></code> and <code class="docutils literal notranslate"><span class="pre">.fas</span></code> files when it is given a folder.</p></li>
+<li><p>Files are passed to each step in a fixed order (by name), so summary tables keep the same row order between runs, and the Tiara step for raw bins no longer reruns on <code class="docutils literal notranslate"><span class="pre">-resume</span></code> because another binner finished first.</p></li>
+</ul>
+</section>
 <section id="fixed">
 <h3>Fixed<a class="headerlink" href="#fixed" title="Link to this heading">¶</a></h3>
 <ul class="simple">
@@ -208,7 +228,6 @@ data-aria-dark="Switch to auto color mode">
 <li><p><strong>COMEBin produced no bins on samples dominated by one genome.</strong> COMEBin's marker gene step found no seed contigs (all single-copy markers in one copy), so clustering stopped (exit 3). With the new <code class="docutils literal notranslate"><span class="pre">--comebin_seed_fallback</span></code> (default on), the two longest contigs become the seeds, a warning is logged, and COMEBin finishes with its usual bins (≥ 200 kb). COMEBin 1.1.0 also lowers its batch size on its own for small assemblies, which crashed 1.0.4 (fewer than 1024 contigs longer than 1000 bp). A COMEBin run that ends without any bin ≥ 200 kb now finishes with no bins instead of failing. Assemblies with 100 or fewer contigs longer than 1000 bp still stop inside COMEBin (<code class="docutils literal notranslate"><span class="pre">max_edges</span></code> check); as in 2.0.1, that error is ignored and the other binners carry on.</p></li>
 <li><p><strong>VAMB wrote every cluster as a bin</strong> (<code class="docutils literal notranslate"><span class="pre">--minfasta</span> <span class="pre">1</span></code>): up to tens of thousands of bins per sample, almost all below 200 kb, all sent through refinement and bin QC. VAMB now writes only bins ≥ 200 kb, like MetaBAT2, SemiBin2 and COMEBin; change this with <code class="docutils literal notranslate"><span class="pre">--vamb_minfasta</span></code>. The updated module also fixes the bin rename loop that failed (<code class="docutils literal notranslate"><span class="pre">mv:</span> <span class="pre">can't</span> <span class="pre">rename</span></code>) on samples with thousands of bins.</p></li>
 <li><p><strong>SemiBin2 failed on samples without bins</strong>; it now finishes with no bins.</p></li>
-<li><p><strong>Bin refinement stopped on VAMB bins</strong>: the step that renames bins before DAS Tool or Binette accepted only <code class="docutils literal notranslate"><span class="pre">.fa</span></code> names, and VAMB writes <code class="docutils literal notranslate"><span class="pre">.fna</span></code>. Both are accepted now.</p></li>
 <li><p><strong>CONCOCT used 25 CPUs for each of its five steps</strong>, though only the clustering step is multi-threaded. The four single-threaded steps now get 1 CPU and 8 GB.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">-stub-run</span></code> with every binner, both refiners and Tiara now completes (stubs added or fixed for CONCOCT cut-up, Tiara bin classification, sourmash bin sketching, and the binning helper modules).</p></li>
 </ul>
@@ -283,6 +302,7 @@ data-aria-dark="Switch to auto color mode">
 <li><p><strong>SPAdes output layout</strong>: files are published to <code class="docutils literal notranslate"><span class="pre">Assembly/SPAdes/&lt;sample&gt;/</span></code> instead of one shared <code class="docutils literal notranslate"><span class="pre">Assembly/SPAdes/</span></code> folder; <code class="docutils literal notranslate"><span class="pre">params.txt</span></code> is now kept too. File names are unchanged (<code class="docutils literal notranslate"><span class="pre">SPAdes-&lt;sample&gt;.contigs.fa.gz</span></code>, ...).</p></li>
 <li><p><strong>Assembly QC folders moved out of the assembler folders</strong>: MetaQUAST results are published to <code class="docutils literal notranslate"><span class="pre">Assembly/QC-MEGAHIT/&lt;sample&gt;/</span></code> and <code class="docutils literal notranslate"><span class="pre">Assembly/QC-SPAdes/&lt;sample&gt;/</span></code> (before: <code class="docutils literal notranslate"><span class="pre">Assembly/MEGAHIT/QC/</span></code> and <code class="docutils literal notranslate"><span class="pre">Assembly/SPAdes/QC/</span></code>).</p></li>
 <li><p><strong>Binette bin names</strong> follow the DAS Tool pattern: <code class="docutils literal notranslate"><span class="pre">&lt;assembler&gt;-BinetteRefined-&lt;sample&gt;_bin&lt;N&gt;.fa</span></code> (before: <code class="docutils literal notranslate"><span class="pre">&lt;assembler&gt;-Binette-&lt;sample&gt;-Refined-&lt;Binette</span> <span class="pre">bin</span> <span class="pre">name&gt;.fa</span></code>). Binette statistics are <code class="docutils literal notranslate"><span class="pre">Binning/Binette/stats/&lt;assembler&gt;-Binette-&lt;sample&gt;_final_bins_quality_reports.tsv</span></code> and <code class="docutils literal notranslate"><span class="pre">_final_contig_to_bin.tsv</span></code>, plus the input bin quality reports in <code class="docutils literal notranslate"><span class="pre">&lt;assembler&gt;-Binette-&lt;sample&gt;_input_bins_quality_reports/</span></code>. Binette 1.4 writes no log file, so <code class="docutils literal notranslate"><span class="pre">Binning/Binette/logs/</span></code> is gone.</p></li>
+<li><p><strong>VAMB bins are published as <code class="docutils literal notranslate"><span class="pre">.fa.gz</span></code></strong> (before: <code class="docutils literal notranslate"><span class="pre">.fna.gz</span></code>), in the same folder: <code class="docutils literal notranslate"><span class="pre">Binning/VAMB/bins/&lt;assembler&gt;-VAMB-&lt;sample&gt;/bins/&lt;assembler&gt;-VAMB-&lt;sample&gt;.&lt;N&gt;.fa.gz</span></code>. Names made from the file name change with it: BUSCO folders, annotation files (<code class="docutils literal notranslate"><span class="pre">&lt;bin&gt;.fa.bakta.*</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;bin&gt;.fa.prokka.*</span></code>), and VAMB rows in the QUAST, BUSCO, CheckM2 and GUNC tables. With <code class="docutils literal notranslate"><span class="pre">--bin_classifier</span> <span class="pre">gtdbtk</span></code>, VAMB bins are now classified together with the other raw bins instead of in a separate <code class="docutils literal notranslate"><span class="pre">_fna_gz</span></code> output.</p></li>
 <li><p>SemiBin2 logs are published to <code class="docutils literal notranslate"><span class="pre">Binning/SemiBin2/logs/&lt;assembler&gt;-SemiBin2-&lt;sample&gt;.log</span></code>.</p></li>
 <li><p>COMEBin, SemiBin2 and VAMB report CUDA in the software versions only when a GPU is used.</p></li>
 </ul>
@@ -290,6 +310,18 @@ data-aria-dark="Switch to auto color mode">
 <section id="resuming-a-2-0-1-run">
 <h3>Resuming a 2.0.1 run<a class="headerlink" href="#resuming-a-2-0-1-run" title="Link to this heading">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">-resume</span></code> keeps the work that did not change: read preprocessing, MEGAHIT and SPAdes assemblies (checked), read mapping and contig analysis. Everything from contig depths onwards reruns, because MetaBAT2's depth tool and all binners have new containers or scripts: binning, refinement, bin QC, bin annotation and bin classification. <code class="docutils literal notranslate"><span class="pre">GUNC_DOWNLOADDB</span></code> reruns once (new database name) when <code class="docutils literal notranslate"><span class="pre">--gunc_db</span></code> is not given.</p>
+</section>
+<section id="resuming-a-run-of-the-first-2-0-2">
+<h3>Resuming a run of the first 2.0.2<a class="headerlink" href="#resuming-a-run-of-the-first-2-0-2" title="Link to this heading">¶</a></h3>
+<p>All binners stay cached, VAMB and MaxBin2 included; only the short step that renames their bins runs again. These steps rerun:</p>
+<ul class="simple">
+<li><p>bin refinement (DAS Tool or Binette) and everything on refined bins;</p></li>
+<li><p>bin QC and annotation of VAMB and MaxBin2 bins, whose files are new;</p></li>
+<li><p>assembly statistics and sourmash classification of all bins;</p></li>
+<li><p>the Tiara step for bins, and, with <code class="docutils literal notranslate"><span class="pre">--bin_domain_classification</span></code>, annotation of raw bins (their domain is now known);</p></li>
+<li><p>the summary tables and the MultiQC report.</p></li>
+</ul>
+<p>MultiQC reruns on every <code class="docutils literal notranslate"><span class="pre">-resume</span></code>, because its report names the run.</p>
 <p><strong>Full changelog</strong>: <a class="reference external" href="https://github.com/tnmquann/microcosm/compare/2.0.1...2.0.2">2.0.1...2.0.2</a></p>
 </section>
 </section>
