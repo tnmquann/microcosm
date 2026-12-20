@@ -22,7 +22,7 @@ include { GUNZIP                           } from '../../../modules/nf-core/gunz
 include { QUAST_BINS                       } from '../../../modules/local/quast/bins/main'
 include { QUAST_BINS_SUMMARY               } from '../../../modules/local/quast/binssummary/main'
 include { ASSEMBLY_STATS } from '../../../modules/local/finalize/assembly_stats/main'
-include { binqcTools } from '../utils_microcosm/main'
+include { binqcTools; sortByName } from '../utils_microcosm/main'
 
 workflow BIN_QC {
     take:
@@ -116,7 +116,7 @@ workflow BIN_QC {
     QUAST_BINS(ch_bins_for_quast)
     ch_versions = ch_versions.mix(QUAST_BINS.out.versions)
 
-    QUAST_BINS_SUMMARY(QUAST_BINS.out.quast_bin_summaries.map { quast_output -> quast_output[1] }.collect())
+    QUAST_BINS_SUMMARY(QUAST_BINS.out.quast_bin_summaries.map { quast_output -> quast_output[1] }.collect().map { tables -> sortByName(tables) })
     ch_versions = ch_versions.mix(QUAST_BINS_SUMMARY.out.versions)
 
     assembly_stats_script = file("${projectDir}/bin/py_scripts/assembly_based/assembly_stats.py", checkIfExists: true)
@@ -153,6 +153,7 @@ workflow BIN_QC {
             BUSCO_BUSCO.out.batch_summary
                 .map { _meta, summary -> [[id: 'busco'], summary] }
                 .groupTuple()
+                .map { meta, summaries -> [meta, sortByName(summaries)] }
         )
         ch_multiqc_files = ch_multiqc_files.mix(
             BUSCO_BUSCO.out.short_summaries_txt.map { summary_output -> summary_output[1] }.flatten()
@@ -180,8 +181,10 @@ workflow BIN_QC {
         ch_bins_uncompressed = GUNZIP.out.gunzip
             .mix(ch_bins_for_checkm.uncompressed)
             .groupTuple()
+            .map { meta, bins -> [meta, sortByName(bins)] }
 
         // Run CheckM lineage workflow with uncompressed bins
+        // "fa": BINNING emits .fa.gz only, refined bins are .fa
         CHECKM_LINEAGEWF(ch_bins_uncompressed, "fa", ch_checkm_db)
         ch_versions = ch_versions.mix(CHECKM_LINEAGEWF.out.versions_checkm)
 
@@ -200,6 +203,7 @@ workflow BIN_QC {
             CHECKM_QA.out.output
                 .map { _meta, summary -> [[id: 'checkm'], summary] }
                 .groupTuple()
+                .map { meta, summaries -> [meta, sortByName(summaries)] }
         )
         
         ch_multiqc_files = ch_multiqc_files.mix(
@@ -232,6 +236,7 @@ workflow BIN_QC {
             CHECKM2_PREDICT.out.checkm2_tsv
                 .map { _meta, summary -> [[id: 'checkm2'], summary] }
                 .groupTuple()
+                .map { meta, summaries -> [meta, sortByName(summaries)] }
         )
         ch_multiqc_files = ch_multiqc_files.mix(
             CHECKM2_PREDICT.out.checkm2_tsv.map { _meta, tsv -> tsv }

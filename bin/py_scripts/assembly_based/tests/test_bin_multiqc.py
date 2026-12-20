@@ -52,6 +52,20 @@ class BinMultiqcTest(unittest.TestCase):
             self.assertEqual(report[0], ["Assembly", "MEGAHIT-COMEBin-s1.1.fa.gz", "MEGAHIT-COMEBin-s1.2.fa.gz"])
             self.assertIn(["N50", "90000", "50000"], report)
 
+    def test_bin_set(self):
+        # one label per bin set, whatever the binner's bin id looks like
+        cases = {
+            "MEGAHIT-VAMB-s1.12": "MEGAHIT-VAMB-s1",
+            "MEGAHIT-MaxBin2-s.1.001": "MEGAHIT-MaxBin2-s.1",
+            "MEGAHIT-SemiBin2-s_1.SemiBin_7": "MEGAHIT-SemiBin2-s_1",
+            "MEGAHIT-MetaBAT2-s1.unbinned.3": "MEGAHIT-MetaBAT2-s1",
+            "SPAdes-CONCOCT-s_1_12": "SPAdes-CONCOCT-s_1",
+            "SPAdes-CONCOCTRefined-s1.12": "SPAdes-CONCOCTRefined-s1",
+            "SPAdes-BinetteRefined-s.1_bin12": "SPAdes-BinetteRefined-s.1",
+            "genome": "genome",
+        }
+        self.assertEqual({name: bin_multiqc.bin_set(name) for name in cases}, cases)
+
     def test_gtdbtk_label(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "tax.csv").write_text(TAX)

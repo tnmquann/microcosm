@@ -19,18 +19,20 @@ process ADJUST_MAXBIN2_EXT {
 
     script:
     """
-    # MaxBin2 writes <prefix>.NNN.fasta.gz; the rest of the pipeline expects .fa.gz
-    for file in *.fasta.gz; do
+    # every bin leaves BINNING as .fa.gz: MaxBin2 writes <prefix>.NNN.fasta.gz, VAMB <prefix>.N.fna.gz
+    for file in *.fasta.gz *.fna.gz; do
         [ -e "\$file" ] || continue
-        mv "\$file" "\${file%.fasta.gz}.fa.gz"
+        stem="\${file%.fasta.gz}"
+        mv "\$file" "\${stem%.fna.gz}.fa.gz"
     done
     """
 
     stub:
     """
-    for file in *.fasta.gz; do
+    for file in *.fasta.gz *.fna.gz; do
         [ -e "\$file" ] || continue
-        mv "\$file" "\${file%.fasta.gz}.fa.gz"
+        stem="\${file%.fasta.gz}"
+        mv "\$file" "\${stem%.fna.gz}.fa.gz"
     done
     """
 }

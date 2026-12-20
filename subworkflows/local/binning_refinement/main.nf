@@ -12,6 +12,7 @@ include { DASTOOL_DASTOOL                                         } from '../../
 include { BINETTE                                                 } from '../../../modules/nf-core/binette/main.nf'
 include { RENAME_PREBINREFINE                                     } from '../../../modules/local/rename/prebinrefine/main.nf'
 include { RENAME_POSTBINREFINE                                    } from '../../../modules/local/rename/postbinrefine/main.nf'
+include { sortByName                                              } from '../utils_microcosm/main'
 
 workflow BINNING_REFINEMENT {
     take:
@@ -32,7 +33,7 @@ workflow BINNING_REFINEMENT {
         }
         .groupTuple()
         .map { meta, bins ->
-            [meta, bins.flatten()]
+            [meta, sortByName(bins)]
         }
 
     // Prepare bins with renamed format
@@ -74,7 +75,7 @@ workflow BINNING_REFINEMENT {
         }
         .groupTuple(by: 0)
         .map { _key, metas, files ->
-            [metas[0], files.flatten()]
+            [metas[0], sortByName(files)]
         }
 
     // Branch based on refine_tool parameter
