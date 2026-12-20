@@ -1265,7 +1265,7 @@
     if (RERELEASED[cur]) {
       f.appendChild(h('p', { class: 'mcb-help', id: 'nf-rereleased' }, cur + ' was published again on ' + RERELEASED[cur] +
         ' with more fixes. If you downloaded it before that day, first run ',
-        h('code', null, 'nextflow pull tnmquann/microcosm -r ' + cur), '.'));
+        h('code', null, 'nextflow drop tnmquann/microcosm && nextflow pull tnmquann/microcosm -r ' + cur), '.'));
     }
     return f;
   }
