@@ -30,7 +30,7 @@ typing / AMR layer, and summarises every run in one MultiQC report. It is built 
 [nf-core/mag](https://nf-co.re/mag/latest/) and [SOMA](https://github.com/ukhsa-collaboration/SOMA).
 
 > [!NOTE]
-> **microcosm 2.0.2** (second patch of 2.0.0, the first release under the new name) needs **Nextflow ≥ 26.04**. It updates the binning tools and puts SPAdes files in one folder per sample; see the [changelog](CHANGELOG.md). It was published again on 2026-12-20 with fixes for bins that were lost or mislabelled after binning: if you downloaded 2.0.2 before that day, run `nextflow pull tnmquann/microcosm -r 2.0.2`.
+> **microcosm 2.0.2** (second patch of 2.0.0, the first release under the new name) needs **Nextflow ≥ 26.04**. It updates the binning tools and puts SPAdes files in one folder per sample; see the [changelog](CHANGELOG.md). It was published again on 2026-12-20 with fixes for bins that were lost or mislabelled after binning: if you downloaded 2.0.2 before that day, run `nextflow drop tnmquann/microcosm && nextflow pull tnmquann/microcosm -r 2.0.2`.
 > Coming from metaflow 1.x? Read [Upgrading from metaflow 1.x](#upgrading-from-metaflow-1x).
 
 <table>

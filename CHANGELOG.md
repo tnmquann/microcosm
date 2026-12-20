@@ -4,7 +4,7 @@
 
 Patch release for the genome-resolved path ([#96](https://github.com/tnmquann/microcosm/issues/96)). Requires Nextflow ≥ 26.04. Binning and bin refinement tools are updated, seven parameters are added, and SPAdes files now get one folder per sample.
 
-> **Re-released on 2026-12-20.** The first 2.0.2 (2026-12-17) lost or mislabelled some bins after binning, as 2.0.1 did; see "Bins lost after binning" below. The version number is unchanged, so a copy you already downloaded stays on the old code until you run `nextflow pull tnmquann/microcosm -r 2.0.2`.
+> **Re-released on 2026-12-20.** The first 2.0.2 (2026-12-17) lost or mislabelled some bins after binning, as 2.0.1 did; see "Bins lost after binning" below. The version number is unchanged, so a copy you already downloaded stays on the old code until you run `nextflow drop tnmquann/microcosm && nextflow pull tnmquann/microcosm -r 2.0.2`. Without `nextflow drop`, Nextflow refuses to replace a tag it already has (`REJECTED`) and keeps the old code.
 
 ### Fixed: bins lost after binning
 
