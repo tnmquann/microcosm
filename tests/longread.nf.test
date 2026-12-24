@@ -1,0 +1,97 @@
+// Whole pipeline on the fixtures of test_data/longreads (read-based route, sourmash + YACHT and sylph mock databases).
+
+// Samplesheet and YACHT config with absolute paths, written into the test's output folder; returns the samplesheet path.
+def samplesheet = { dir, root, samples ->
+    def data = "${root}/test_data"
+    def rows = [
+        short_reads: "short,1,0,${data}/minigut/test_minigut_sample2_hg38host_1.fastq.gz,${data}/minigut/test_minigut_sample2_hg38host_2.fastq.gz,,",
+        ont: "ont,1,0,,,${data}/longreads/sim_ont.fastq.gz,",
+        hifi: "hifi,1,0,,,${data}/longreads/sim_hifi.fastq.gz,pacbio_hifi",
+        mrsa: "mrsa,1,0,,,${data}/longreads/real_ont_mrsa.fastq.gz,ont",
+        both: "both,1,0,${data}/minigut/test_minigut_sample2_1.fastq.gz,${data}/minigut/test_minigut_sample2_2.fastq.gz,${data}/longreads/sim_ont.fastq.gz,"
+    ]
+    new File("${dir}").mkdirs()
+    new File("${dir}/samples.csv").text = (['sample_id,run_id,group,short_reads_1,short_reads_2,long_reads,long_reads_platform'] + samples.collect { name -> rows[name] }).join('\n') + '\n'
+    new File("${dir}/yacht_config.json").text = new File("${data}/mockupdb_r226_k31_thresh_0.995/mockupdb_r226_k31_thresh_0.995_config.json").text.replace('${projectDir}', "${root}")
+    "${dir}/samples.csv".toString()
+}
+
+nextflow_pipeline {
+
+    name "Long reads in the read-based route"
+    script "../main.nf"
+    tag "longread"
+
+    test("short, ONT and HiFi samples in one run") {
+        when {
+            params {
+                input                 = samplesheet(outputDir, projectDir, ['short_reads', 'ont', 'hifi', 'mrsa'])
+                outdir                = "${outputDir}/out"
+                enable_readbase       = true
+                readbased_taxotools   = 'microcosm,sylph'
+                readbased_postprocess = 'phyloseq'
+                sourmash_database     = "${projectDir}/test_data/mockupdb_r226_k31.zip"
+                sourmash_taxonomy_csv = "${projectDir}/test_data/longreads/mock_taxonomy.csv"
+                yacht_database        = "${outputDir}/yacht_config.json"
+                sylph_database        = "${projectDir}/test_data/longreads/mock_genomes.syldb"
+                enable_sylphtax       = true
+                sylph_taxonomy        = "${projectDir}/test_data/longreads/mock_sylph_metadata.tsv"
+                hostile_reference     = "${projectDir}/test_data/hostile"
+                hostile_index         = 'genome.hg38.chr21_10000bp_region'
+            }
+        }
+        then {
+            def merged = path("${outputDir}/out/Readbased_Analysis/Sourmash-YACHT/final_results/final_results/merged_sourmash_yacht.csv").text
+            def sylph = path("${outputDir}/out/Readbased_Analysis/sylph/out_sylphtax_sequence_abundance.tsv").readLines()
+            // warnings go to the log in every console mode
+            def log = path("${outputDir}/../meta/nextflow.log").text
+            assert workflow.success
+            // both profilers name the simulated genome in both long-read samples
+            assert merged.contains('GCF_000212395.1')
+            assert sylph[0] == 'clade_name\thifi\tont'
+            assert sylph.any { line -> line.contains('s__Thermodesulfobium narugense') }
+            // samples without any database genome are skipped with a warning
+            assert log.contains("sylph found no genome above its thresholds in sample 'mrsa'")
+            assert log.contains("No genome of the YACHT database was found in sample 'mrsa'")
+            assert path("${outputDir}/out/MultiQC/out_multiqc_report.html").exists()
+        }
+    }
+
+    test("params of a -c config reach the publishing switches") {
+        options "-stub-run -c ${projectDir}/tests/late_params.config"
+        when {
+            params {
+                input                 = samplesheet(outputDir, projectDir, ['ont', 'hifi', 'mrsa'])
+                outdir                = "${outputDir}/out"
+                enable_readbase       = true
+                sourmash_database     = "${projectDir}/test_data/mockupdb_r226_k31.zip"
+                sourmash_taxonomy_csv = "${projectDir}/test_data/longreads/mock_taxonomy.csv"
+                yacht_database        = "${outputDir}/yacht_config.json"
+                skip_hostile          = true
+            }
+        }
+        then {
+            assert workflow.success
+            assert !path("${outputDir}/out/Preprocess/Merged_sequences").exists()
+            assert !path("${outputDir}/out/Readbased_Analysis/Sourmash-YACHT/sketches/batch.batch.manysketch.zip").exists()
+            assert path("${outputDir}/out/Preprocess/Trimming/ont/ont.fastplong.fastq.gz").exists()
+        }
+    }
+
+    test("a row with short and long reads stops the run") {
+        options "-stub-run"
+        when {
+            params {
+                input                 = samplesheet(outputDir, projectDir, ['both'])
+                outdir                = "${outputDir}/out"
+                enable_readbase       = true
+                sourmash_database     = "${projectDir}/test_data/mockupdb_r226_k31.zip"
+                sourmash_taxonomy_csv = "${projectDir}/test_data/longreads/mock_taxonomy.csv"
+                skip_yacht            = true
+            }
+        }
+        then {
+            assert workflow.failed
+        }
+    }
+}

@@ -65,12 +65,26 @@ nextflow run main.nf -profile test,singularity \
 assembly -> bins -> classification -> bacterial downstream tests (14 bins with MEGAHIT + MetaBAT2/MaxBin2/SemiBin2/COMEBin).
 Make a samplesheet pointing at the two files and pass it with `--input`.
 
+## Long reads (`longreads/`)
+
+| File | Content |
+|---|---|
+| `sim_ont.fastq.gz` | 240 simulated ONT-like reads: 170 *Thermodesulfobium narugense* (`target_*`), 30 human chr21 (`host_*`), 20 below 200 bp (`short_*`), 20 of low quality (`lowq_*`) |
+| `sim_hifi.fastq.gz` | 220 simulated PacBio HiFi-like reads, same names without `lowq_*` |
+| `real_ont_mrsa.fastq.gz` | 67 public ONT reads of *S. aureus* MRSA252 (ENA run ERR12342518) that carry *mecA* or *blaZ*; no genome of the mock databases, so sylph and YACHT find nothing |
+| `mock_genomes.syldb`, `mock_sylph_metadata.tsv` | sylph database (`sylph sketch -c 200`) and sylph-tax metadata of the five `GCA_/GCF_*_genomic.fna.gz` genomes |
+| `mock_taxonomy.csv` | sourmash lineages of the same genomes (for `mockupdb_r226_k31.zip`) |
+
+`python3 test_data/longreads/simulate.py` rebuilds the simulated reads (fixed seeds). Read names give the origin, so tests can check what
+each step removed. Run the tests with `NFT_WORKDIR=<scratch folder> nf-test test tests subworkflows/local/preprocess_longread --profile singularity`.
+A real RGI bwt test needs a CARD database, which is not included because of its licence: `MICROCOSM_RGI_DB=<rgi_db>`.
+
 ## Older fixtures
 
 - `minigut/`: two small paired-end read sets (read-based `-profile test`).
 - `mockupdb_r226_k31*`, `signatures/`, `test_sketches.zip`, `test_batch.csv`: mock sourmash / YACHT databases for `conf/test.config`.
 - `readbased_postprocess_*`: inputs of the read-based post-processing tests.
-- `hostile/`: small host index for `conf/test.config`.
+- `hostile/`: small host index (Bowtie2, and its FASTA for long reads) for `conf/test.config`.
 - `binette/`: bin folders for the Binette refinement tests.
 - `genome_input/`: tiny genome-input validation cases (valid, mixed, missing lineage, archaea).
 - `general_typing/`, `amr_databases/`: trimmed Paratype / VirulenceFinder / CARD fixtures.
