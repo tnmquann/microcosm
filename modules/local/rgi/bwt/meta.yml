@@ -33,15 +33,21 @@ input:
         pattern: "*.{fastq,fastq.gz,fq,fq.gz}"
     - reads2:
         type: file
-        description: Reverse reads in FASTQ format (R2)
+        description: Reverse reads in FASTQ format (R2); [] for long reads (meta.long_reads)
         pattern: "*.{fastq,fastq.gz,fq,fq.gz}"
   - db:
       type: directory
       description: |
         Directory containing the prepared RGI database with localDB subdirectory. 
         This should be the output from RGI_PREPARECARDDB process containing 
-        card_database_*.fasta files and localDB folder for alignment indices.
+        card_database_*.fasta files and localDB folder for alignment indices. Only read.
       pattern: "*/"
+  - bwt_index:
+      type: directory
+      description: Aligner index from RGI_BWT_INDEX; empty when the database has a complete index
+  - longread_script:
+      type: file
+      description: rgi_bwt_longread.py, used for samples with meta.long_reads (KMA single-end)
 output:
   outdir:
     - - meta:

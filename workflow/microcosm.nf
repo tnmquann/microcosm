@@ -3,8 +3,9 @@ nextflow.enable.dsl = 2
 
 // Import subworkflows
 include { PREPROCESS } from '../subworkflows/local/preprocess/main'
+include { PREPROCESS_LONGREAD } from '../subworkflows/local/preprocess_longread/main'
 include { READ_BASED; deriveReadbasedBatchPrefix } from '../subworkflows/local/read_based/main'
-include { READ_BASED_SINGLERUN } from '../subworkflows/local/read_based_singlerun/main'
+include { READ_BASED_SINGLERUN; deriveReadbasedSinglePrefix } from '../subworkflows/local/read_based_singlerun/main'
 include { ASSEMBLY_BASED } from '../subworkflows/local/assembly_based/main'
 include { BINNING_BAMABUND } from '../subworkflows/local/binning_bamabund/main'
 include { CLEANUP } from '../modules/local/cleanup/main'
@@ -28,10 +29,11 @@ include { BACTERIAL_TOOL_SUMMARY } from '../modules/local/bacterial/tool_summary
 include { REPORTING } from '../subworkflows/local/reporting/main'
 include { BACTERIAL_MULTIQC_TABLE } from '../modules/local/bacterial/multiqc_table/main'
 include { paramsSummaryMap } from 'plugin/nf-schema'
-include { yachtSkipped; readbasedTaxotools; binqcTools; sortByName } from '../subworkflows/local/utils_microcosm/main'
+include { yachtSkipped; readbasedTaxotools; binqcTools; sortByName; longreadPlatform; longreadQcTool } from '../subworkflows/local/utils_microcosm/main'
 include { READ_BASED_SYLPH } from '../subworkflows/local/read_based_sylph/main'
 include { MICROCOSM_MULTIQC_TABLES } from '../modules/local/finalize/microcosm_multiqc_tables/main'
 include { BIN_MULTIQC_TABLES } from '../modules/local/finalize/bin_multiqc_tables/main'
+include { RGI_LONGREAD_FILTER } from '../modules/local/finalize/rgi_longread_filter/main'
 include { TOOL_MULTIQC } from '../modules/local/finalize/tool_multiqc/main'
 include { GUNZIP as GUNZIP_ASSEMBLIES } from '../modules/nf-core/gunzip/main'
 
@@ -55,7 +57,29 @@ def createCsvInputChannel(input_path) {
             meta.single_end = false
 
             def reads = []
-            if (row.short_reads_1?.trim() && row.short_reads_2?.trim()) {
+            def long_reads_path = row.long_reads?.trim()
+            if (long_reads_path) {
+                // Long reads (ONT / PacBio HiFi): one gzipped FASTQ per row
+                if (row.short_reads_1?.trim() || row.short_reads_2?.trim()) {
+                    exit 1, "Sample ${meta.id} has both short_reads_1/2 and long_reads: hybrid input is not supported, give one read type per row."
+                }
+                if (!params.enable_readbase) {
+                    exit 1, "Sample ${meta.id} has long_reads, which only read-based profiling (--enable_readbase) supports."
+                }
+                if (params.enable_rgi_bwt && (params.rgi_aligner ?: 'kma') != 'kma') {
+                    exit 1, "Sample ${meta.id} has long_reads: RGI bwt supports them only with --rgi_aligner kma (current value: ${params.rgi_aligner})."
+                }
+                if (!(long_reads_path ==~ /.*\.(fastq|fq)\.gz/)) {
+                    exit 1, "Long-read file of sample ${meta.id} must be a gzipped FASTQ (.fastq.gz or .fq.gz): ${long_reads_path}"
+                }
+                if (!file(long_reads_path).exists()) {
+                    exit 1, "Long-read file does not exist for sample ${meta.id}: ${long_reads_path}"
+                }
+                meta.single_end = true
+                meta.long_reads = true
+                meta.long_reads_platform = longreadPlatform(row.long_reads_platform, meta.id)
+                reads = [file(long_reads_path)]
+            } else if (row.short_reads_1?.trim() && row.short_reads_2?.trim()) {
                 def read1_path = row.short_reads_1.trim()
                 def read2_path = row.short_reads_2.trim()
                 if (!file(read1_path).exists()) {
@@ -66,7 +90,7 @@ def createCsvInputChannel(input_path) {
                 }
                 reads = [file(read1_path), file(read2_path)]
             } else {
-                exit 1, "Missing or invalid paired-end read files for sample: ${meta.id}"
+                exit 1, "Missing or invalid read files for sample: ${meta.id} (give short_reads_1 + short_reads_2, or long_reads)"
             }
             return tuple(meta, reads)
         }
@@ -202,6 +226,9 @@ workflow MICROCOSM {
             exit 1, "ERROR: --concoct_overlap (${params.concoct_overlap}) must be smaller than --concoct_chunksize (${params.concoct_chunksize})."
         }
 
+        // Preflight: long-read tool choice (fails early on a typo).
+        longreadQcTool()
+
         def readbased_tools = params.enable_readbase ? readbasedTaxotools() : []
         def run_microcosm_readbased = 'microcosm' in readbased_tools
         def run_sylph_readbased = 'sylph' in readbased_tools
@@ -312,15 +339,21 @@ workflow MICROCOSM {
         } else {
             // Normal preprocessing path
             if (!params.skip_preprocess) {
-                PREPROCESS(input_ch)
-                cleaned_reads_source = PREPROCESS.out.cleaned_reads
+                def reads_by_type = input_ch.branch { meta, _reads ->
+                    long_reads: meta.long_reads
+                    short_reads: true
+                }
+                PREPROCESS(reads_by_type.short_reads)
+                PREPROCESS_LONGREAD(reads_by_type.long_reads)
+                cleaned_reads_source = PREPROCESS.out.cleaned_reads.mix(PREPROCESS_LONGREAD.out.cleaned_reads)
                 preprocess_versions_ch = PREPROCESS.out.versions
                 // FastQC raw + after host removal (the trimmed-read FastQC is left out: fastp reports it)
                 multiqc_files_ch = multiqc_files_ch.mix(
                     PREPROCESS.out.fastqc_raw_zip.map { _meta, zip -> zip },
                     PREPROCESS.out.fastqc_rmhost_zip.map { _meta, zip -> zip },
                     PREPROCESS.out.fastp_reports.map { report -> report[1] },
-                    PREPROCESS.out.hostile_clean_json.map { _meta, json -> json }
+                    PREPROCESS.out.hostile_clean_json.map { _meta, json -> json },
+                    PREPROCESS_LONGREAD.out.multiqc_files
                 )
             } else {
                 // When skip_preprocess is true, use raw input reads directly
@@ -413,6 +446,22 @@ workflow MICROCOSM {
                 read_based_postprocess_phyloseq_ch = READ_BASED.out.postprocess_phyloseq ?: channel.empty()
                 read_based_postprocess_taxburst_ch = READ_BASED.out.postprocess_taxburst ?: channel.empty()
                 read_based_postprocess_rgi_bwt_ch = READ_BASED.out.postprocess_rgi_bwt ?: channel.empty()
+            }
+            // Long reads: filtered copy of the RGI bwt gene tables, only when the user sets a threshold (the originals stay complete)
+            def rgi_filter_set = params.rgi_longread_min_reads != null || params.rgi_longread_min_coverage != null
+            if (params.enable_rgi_bwt && rgi_filter_set && params.readbased_postprocess in ['all', 'rgi_bwt']) {
+                def longread_rgi_ch = read_based_rgi_ch.filter { meta, _rgi_dir -> meta.long_reads }
+                def batch_rgi_ch = longread_rgi_ch
+                    .map { _meta, rgi_dir -> rgi_dir }
+                    .collect()
+                    .map { rgi_dirs -> [deriveReadbasedBatchPrefix(params.outdir), false, sortByName(rgi_dirs)] }
+                def sample_rgi_ch = run_microcosm_readbased && params.enable_singlesketch
+                    ? longread_rgi_ch.map { meta, rgi_dir -> [deriveReadbasedSinglePrefix(meta, params.input_format), true, [rgi_dir]] }
+                    : channel.empty()
+                RGI_LONGREAD_FILTER(
+                    batch_rgi_ch.mix(sample_rgi_ch),
+                    file("${projectDir}/bin/py_scripts/read_based/rgi_longread_filter.py", checkIfExists: true)
+                )
             }
         } else {
             // Assembly-based pathway
@@ -755,9 +804,9 @@ workflow MICROCOSM {
                 bin_mqc_inputs.map { rows -> sortByName(rows.findAll { row -> row[0] == 'quast' }.collect { row -> row[1] }) },
                 file("${projectDir}/bin/py_scripts/assembly_based/bin_multiqc.py", checkIfExists: true)
             )
-            // RGI bwt (reads) and the bin/genome tools without a MultiQC module: one task per tool
+            // RGI bwt (reads; long reads get their own filtered section) and the bin/genome tools without a MultiQC module: one task per tool
             TOOL_MULTIQC(
-                tool_mqc_ch.mix(read_based_rgi_ch.map { _meta, rgi_dir -> ['rgi_bwt', rgi_dir] }).groupTuple().map { tool, tables -> [tool, sortByName(tables)] },
+                tool_mqc_ch.mix(read_based_rgi_ch.map { meta, rgi_dir -> [meta.long_reads ? 'rgi_bwt_longread' : 'rgi_bwt', rgi_dir] }).groupTuple().map { tool, tables -> [tool, sortByName(tables)] },
                 file("${projectDir}/bin/py_scripts/multiqc/tool_multiqc.py", checkIfExists: true)
             )
             multiqc_files_ch = multiqc_files_ch.mix(

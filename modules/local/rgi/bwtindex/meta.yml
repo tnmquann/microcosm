@@ -1,0 +1,26 @@
+name: rgi_bwt_index
+description: Build the aligner index of the CARD reference used by RGI bwt, unless the database already has a complete one
+keywords:
+  - antibiotic resistance
+  - index
+  - kma
+tools:
+  - rgi:
+      description: Resistance Gene Identifier
+      homepage: https://card.mcmaster.ca
+      documentation: https://github.com/arpcard/rgi
+      doi: "10.1093/nar/gkz935"
+      licence: ["https://card.mcmaster.ca/about"]
+input:
+  - db:
+      type: directory
+      description: RGI database directory with localDB (RGI_PREPARECARDDB output). Only read.
+output:
+  - index:
+      - bwt_index:
+          type: directory
+          description: Folder <reference>/<aligner>.*, or empty when the database has the index
+authors:
+  - "@tnmquann"
+maintainers:
+  - "@tnmquann"

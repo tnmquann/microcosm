@@ -3,7 +3,7 @@ title: "microcosm"
 subtitle: "Metagenomic profiling and bacterial genome analysis report"
 intro_text: >
   This report gathers the quality control and profiling results of one microcosm run:
-  read QC (FastQC, fastp, hostile), read-based taxonomic profiles (microcosm = sourmash + YACHT, and/or sylph) and
+  read QC (FastQC, fastp, hostile; long reads: NanoPlot, fastplong or Porechop_ABI + chopper, hostile), read-based taxonomic profiles (microcosm = sourmash + YACHT, and/or sylph) and
   AMR genes (RGI bwt), assembly and contig QC (QUAST, Bowtie2, SeqKit, samtools coverage, Pyrodigal / Prokka, geNomad,
   Tiara, skani), bins (Tiara domains, QUAST, assembly_stats.py, CheckM2, CheckM, BUSCO, GUNC, Prokka / Bakta,
   sourmash / GTDB-Tk taxonomy) and the bacterial genomes (overview, Kleborate, Salmonella typing, RGI).
@@ -26,6 +26,12 @@ data_format: "tsv"
 # Sample names: sylph-tax reports are named <sample>.sylphmpa
 extra_fn_clean_exts:
   - ".sylphmpa"
+  # Long reads: <sample>_raw.NanoStats.txt / <sample>_cleaned.NanoStats.txt, <sample>.fastplong.*, <sample>.chopper.fastq.gz
+  - "_raw.NanoStats"
+  - "_cleaned.NanoStats"
+  - ".fastplong"
+  - ".chopper"
+  - ".porechop_abi"
   - ".bowtie2"
   # Prokka: <assembler>-<sample>.contigs.prokka.txt (contigs), <bin>[.fa].prokka.txt (bins); BUSCO: short_summary.specific.<lineage>_odbNN.<bin>.txt
   - ".contigs.prokka"
@@ -54,8 +60,32 @@ module_order:
       anchor: "fastqc_raw"
       path_filters_exclude:
         - "*_cleaned_*fastqc.zip"
-  - fastp
+  - fastp:
+      name: "fastp"
+      anchor: "fastp"
+      path_filters_exclude:
+        - "*.fastplong.json"
+  - nanostat:
+      name: "NanoPlot: raw long reads"
+      anchor: "nanostat_raw"
+      path_filters:
+        - "*_raw.NanoStats.txt"
+  - fastp:
+      name: "fastplong: long reads"
+      anchor: "fastplong"
+      href: "https://github.com/OpenGene/fastplong"
+      doi: ""
+      info: "Adapter trimming and filtering of long reads by mean quality and length."
+      path_filters:
+        - "*.fastplong.json"
+  - porechop
   - hostile
+  - nanostat:
+      name: "NanoPlot: long reads after preprocessing"
+      anchor: "nanostat_cleaned"
+      info: "Long reads after trimming, filtering and host removal, as used by the analysis."
+      path_filters:
+        - "*_cleaned.NanoStats.txt"
   - fastqc:
       name: "FastQC: after host removal"
       anchor: "fastqc_cleaned"
@@ -116,6 +146,10 @@ report_section_order:
     order: 965
   microcosm_rgi_bwt_families:
     order: 964
+  microcosm_rgi_bwt_longread:
+    order: 963
+  microcosm_rgi_bwt_longread_families:
+    order: 962
   microcosm_bacterial_overview:
     order: 950
   microcosm_kleborate:
@@ -128,12 +162,20 @@ report_section_order:
     order: 944
   fastqc_raw:
     order: 900
+  nanostat_raw:
+    order: 899
   fastp:
     order: 890
+  fastplong:
+    order: 885
+  porechop:
+    order: 884
   hostile:
     order: 880
   fastqc_cleaned:
     order: 870
+  nanostat_cleaned:
+    order: 869
   quast_assembly:
     order: 800
   microcosm_contig_summary:

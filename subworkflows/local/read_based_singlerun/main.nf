@@ -14,8 +14,7 @@ include { YACHT_RUN_SINGLESKETCH } from '../../../modules/local/yacht/run_single
 include { PROCESS_READBASED_RESULTS_SINGLESKETCH } from '../../../modules/local/finalize/process_readbased_singlesketch/main'
 include { POSTPROCESS_READBASED } from '../../../modules/local/finalize/postprocess_readbased/main'
 include { MERGE_READBASED_POSTPROCESS_INPUTS } from '../../../modules/local/finalize/merge_readbased_postprocess_inputs/main'
-include { RGI_PREPARECARDDB } from '../../../modules/local/rgi/preparecarddb/main'
-include { RGI_BWT } from '../../../modules/local/rgi/bwt/main'
+include { RGI_BWT_READS } from '../rgi_bwt_reads/main'
 include { pathList; yachtSkipped } from '../utils_microcosm/main'
 
 def deriveReadbasedBatchPrefix(outdir) {
@@ -78,33 +77,12 @@ workflow READ_BASED_SINGLERUN {
     }
 
     // ============================================================
-    // RGI Branch - Keep existing logic unchanged
+    // RGI Branch
     // ============================================================
     if (params.enable_rgi_bwt) {
-        // Transform reads for RGI_BWT
-        def rgi_reads = cleaned_reads_ch
-            .map { meta, reads -> 
-                def read1 = reads[0]
-                def read2 = reads[1]
-                return [meta, read1, read2]
-            }
-
-        // Prepare RGI database if not provided
-        if (params.rgi_preparecarddb_dir) {
-            ch_rgi_db = channel.value(file(params.rgi_preparecarddb_dir))
-        } else {
-            RGI_PREPARECARDDB([])
-            ch_rgi_db = RGI_PREPARECARDDB.out.db
-            versions_ch = versions_ch.mix(RGI_PREPARECARDDB.out.versions)
-        }
-
-        // Run RGI BWT
-        RGI_BWT(
-            rgi_reads,
-            ch_rgi_db
-        )
-        versions_ch = versions_ch.mix(RGI_BWT.out.versions)
-        ch_rgi_results = RGI_BWT.out.outdir
+        RGI_BWT_READS(cleaned_reads_ch)
+        versions_ch = versions_ch.mix(RGI_BWT_READS.out.versions)
+        ch_rgi_results = RGI_BWT_READS.out.outdir
     }
 
     // ============================================================
@@ -112,7 +90,7 @@ workflow READ_BASED_SINGLERUN {
     // Each sample is processed individually through the pipeline
     // ============================================================
     
-    // Step 1: Merge paired-end reads (per sample)
+    // Step 1: One FASTQ per sample (paired files merged, a long-read file only renamed) (per sample)
     MERGE_PAIREDENDSEQS(cleaned_reads_ch)
     versions_ch = versions_ch.mix(MERGE_PAIREDENDSEQS.out.versions)
 
@@ -160,6 +138,9 @@ workflow READ_BASED_SINGLERUN {
             file(params.yacht_database, checkIfExists: true)
         )
         versions_ch = versions_ch.mix(YACHT_RUN_SINGLESKETCH.out.versions.first())
+        YACHT_RUN_SINGLESKETCH.out.no_match.subscribe { meta, _note ->
+            log.warn("No genome of the YACHT database was found in sample '${meta.id}': it has no YACHT result and is not in the merged Sourmash-YACHT tables.")
+        }
 
         // Join tax annotate results with YACHT results for processing
         ch_taxannotate_for_processing = SOURMASH_TAXANNOTATE_META.out.result
@@ -204,7 +185,7 @@ workflow READ_BASED_SINGLERUN {
             def postprocess_input_ch
             if (params.enable_rgi_bwt) {
                 postprocess_input_ch = postprocess_base_ch
-                    .join(RGI_BWT.out.outdir, by: 0)
+                    .join(RGI_BWT_READS.out.outdir, by: 0)
                     .map { meta, output_prefix, mode, single_sample_layout, rgi_gene_mapping_only, postprocess_options, merged_sourmash_yacht, rgi_dir ->
                         [meta, output_prefix, mode, single_sample_layout, rgi_gene_mapping_only, postprocess_options, merged_sourmash_yacht, [rgi_dir]]
                     }
@@ -228,7 +209,7 @@ workflow READ_BASED_SINGLERUN {
             versions_ch = versions_ch.mix(MERGE_READBASED_POSTPROCESS_INPUTS.out.versions)
 
             def aggregate_rgi_bundle_ch = params.enable_rgi_bwt ?
-                RGI_BWT.out.outdir
+                RGI_BWT_READS.out.outdir
                     .map { _meta, rgi_dir -> rgi_dir }
                     .collect()
                     .map { rgi_dirs -> [rgi_dirs] } :

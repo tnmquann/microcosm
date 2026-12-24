@@ -1,0 +1,41 @@
+name: hostile_longread_index
+description: Build the minimap2 index of the host genome for hostile, once per sequencing platform
+keywords:
+  - long reads
+  - host removal
+  - index
+tools:
+  - minimap2:
+      description: A versatile pairwise aligner for genomic and spliced nucleotide sequences
+      homepage: https://github.com/lh3/minimap2
+      doi: "10.1093/bioinformatics/bty191"
+      licence: ["MIT"]
+input:
+  - - platform:
+        type: string
+        description: ont or pacbio_hifi
+    - preset:
+        type: string
+        description: minimap2 preset (map-ont, map-hifi)
+    - name:
+        type: string
+        description: Index name
+    - fasta:
+        type: file
+        description: Host genome
+        pattern: "*.{fa,fasta,fa.gz,fasta.gz}"
+output:
+  - index:
+      - - platform:
+            type: string
+            description: ont or pacbio_hifi
+        - index_path:
+            type: string
+            description: Path of the .mmi for hostile --index
+        - "hostile_${platform}":
+            type: directory
+            description: Folder with the .mmi
+authors:
+  - "@tnmquann"
+maintainers:
+  - "@tnmquann"
