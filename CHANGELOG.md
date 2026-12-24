@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Bakta failed on every bin when the pipeline downloaded its database** (`--bin_annotation_tool bakta` without `--annotation_bakta_db`): the database was downloaded with Bakta 1.11.4 and used with 1.12.0, whose AMRFinderPlus rejects the older AMR database. Both steps now use Bakta 1.12.0. A database that an earlier run saved in `<outdir>/Databases/Bakta/` has the same problem: download it again. In 2.0.2, pass a database made for Bakta 1.12 with `--annotation_bakta_db`.
+
 ## 2.0.2 - 2026-12-17
 
 Patch release for the genome-resolved path ([#96](https://github.com/tnmquann/microcosm/issues/96)). Requires Nextflow ≥ 26.04. Binning and bin refinement tools are updated, seven parameters are added, and SPAdes files now get one folder per sample.
