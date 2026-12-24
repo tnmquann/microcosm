@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Bakta failed on every bin when the pipeline downloaded its database** (`--bin_annotation_tool bakta` without `--annotation_bakta_db`): the database was downloaded with Bakta 1.11.4 and used with 1.12.0, whose AMRFinderPlus rejects the older AMR database. Both steps now use Bakta 1.12.0. A database that an earlier run saved in `<outdir>/Databases/Bakta/` has the same problem: download it again. In 2.0.2 and 2.1.0-beta.1, pass a database made for Bakta 1.12 with `--annotation_bakta_db`.
+
 ## 2.1.0-beta.1 - 2026-12-24 (pre-release)
 
 Beta release: **long reads (Oxford Nanopore, PacBio HiFi) in read-based profiling**. Requires Nextflow ≥ 26.04. The stable release is still 2.0.2. Assembly and binning of long reads, and samples with both short and long reads, are not supported yet.
