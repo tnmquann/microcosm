@@ -6,6 +6,6 @@ authors:
 - family-names: "Si-Nguyen"
   given-names: "Mai Thu"
 title: "microcosm"
-version: 2.0.2
-date-released: 2026-12-17
+version: 2.1.0-beta.1
+date-released: 2026-12-24
 url: "https://github.com/tnmquann/microcosm"
