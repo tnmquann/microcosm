@@ -6,8 +6,10 @@ process RGI_BWT {
     container 'community.wave.seqera.io/library/rgi_aria2:a94e11e18f7348f4'
 
     input:
-    tuple val(meta), path(reads1), path(reads2)  // meta, forward_reads, reverse_reads
-    path db                                       // RGI database directory
+    tuple val(meta), path(reads1), path(reads2)  // meta, forward_reads, reverse_reads ([] for long reads)
+    path db                                       // RGI database directory (read only)
+    path bwt_index, stageAs: 'bwt_index'          // RGI_BWT_INDEX: aligner index, empty when the database has it
+    path longread_script                          // rgi_bwt_longread.py: KMA single-end for meta.long_reads
 
     output:
     tuple val(meta), path("${meta.id}"), emit: outdir        // Changed from ${prefix}/ to ${meta.id}
@@ -21,6 +23,9 @@ process RGI_BWT {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
+    def read_two = reads2 ? "-2 ${reads2}" : ''
+    // RGI 6.0.5 runs single-end KMA input as interleaved pairs and has no long-read mode: long reads go through the wrapper
+    def rgi_bwt = meta.long_reads ? "RGI_KMA_LONGREAD_ARGS='${task.ext.kma_longread_args ?: ''}' python3 ${longread_script}" : 'rgi'
 
     """
     # Determine DB version from prepared DB folder (look for _all.fasta files)
@@ -32,25 +37,25 @@ process RGI_BWT {
                       sed 's/card_database_v\\([0-9.]*\\).*/\\1/' | head -1 || echo "unknown")
     fi
 
-    # Check if localDB exists before creating symlink
-    if [ -d "${db}/localDB" ]; then
-        # Create symlink with standard name that RGI expects
-        ln -s \$(realpath ${db}/localDB) ./localDB
-    else
+    # Private localDB: links to the database files, so RGI never writes to (or deletes from) a shared database
+    if [ ! -d "${db}/localDB" ]; then
         echo "ERROR: localDB not found in ${db}" >&2
         exit 1
     fi
+    mkdir -p localDB/bwt
+    find "\$(realpath ${db}/localDB)" -mindepth 1 -maxdepth 1 ! -name bwt -exec ln -s {} localDB/ \\;
+    for index_dir in "\$(realpath ${db}/localDB)"/bwt/*/ "\$(realpath ${bwt_index})"/*/; do
+        if [ -d "\${index_dir}" ]; then
+            ln -sfn "\${index_dir%/}" "localDB/bwt/\$(basename "\${index_dir}")"
+        fi
+    done
 
     # Create output directory
     mkdir -p ${prefix}
     
-    # Set default RGI bwt options (can be overridden by args)
-    DEFAULT_ARGS="--local -a kma --clean"
-    rm -rf ./localDB/bwt/card_wildcard_reference/kma
     # Run RGI BWT
-    rgi bwt \\
-        -1 ${reads1} \\
-        -2 ${reads2} \\
+    ${rgi_bwt} bwt \\
+        -1 ${reads1} ${read_two} \\
         -n ${task.cpus} \\
         -o ./${prefix}/${prefix} \\
         ${args} || {
@@ -67,8 +72,7 @@ process RGI_BWT {
         exit 1
     fi
 
-    # Clean up symlink
-    [ -L "./localDB" ] && rm -f "./localDB"
+    rm -rf ./localDB
 
     # Get tool version with error handling
     RGI_VERSION=\$(rgi main --version 2>/dev/null || echo "unknown")

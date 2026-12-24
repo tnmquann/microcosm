@@ -102,6 +102,29 @@ class ToolMultiqcTest(unittest.TestCase):
         row = self.run_tool("rgi_amr", self.tmp / "g1.rgi.txt")["rgi_amr_mqc.json"]["data"]["g1"]
         self.assertEqual((row["hits"], row["perfect"], row["strict"], row["drug_classes"]), (2, 1, 1, 2))
 
+    def test_rgi_bwt_longread_filters_for_display(self):
+        self.write("s1/s1.overall_mapping_stats.txt", "Total reads:       1000\nMapped reads:      50\t(5%)\n")
+        self.write("s1/s1.gene_mapping_data.txt", "ARO Term\tAll Mapped Reads\tAverage Percent Coverage\tAMR Gene Family\tDrug Class\n"
+                   "mecA\t10.00\t60.00\tPBP2\tpenam\nfewreads\t9.00\t100.00\tefflux\tmacrolide\nlowcov\t500.00\t59.99\tefflux\tmacrolide\n")
+        self.write("s2/s2.gene_mapping_data.txt", "ARO Term\tAll Mapped Reads\tAverage Percent Coverage\tAMR Gene Family\tDrug Class\n"
+                   "one\t1.00\t99.00\tefflux\tmacrolide\n")
+        written = self.run_tool("rgi_bwt_longread", self.tmp / "s1", self.tmp / "s2")
+        section = written["rgi_bwt_longread_mqc.json"]
+        self.assertEqual((section["data"]["s1"]["genes"], section["data"]["s1"]["all_genes"]), (1, 3))
+        self.assertEqual((section["data"]["s2"]["genes"], section["data"]["s2"]["all_genes"]), (0, 1))  # still listed
+        for name in ("rgi_bwt_longread_mqc.json", "rgi_bwt_longread_families_mqc.json"):
+            self.assertIn("<strong>EXPERIMENTAL</strong>", written[name]["description"])
+            self.assertIn("at least 10 mapped reads and at least 60% average coverage", written[name]["description"])
+        # thresholds given by the user are used and named in the box
+        section = self.run_tool("rgi_bwt_longread", self.tmp / "s1", extra=("--min_reads", "5", "--min_coverage", "59.5"))["rgi_bwt_longread_mqc.json"]
+        self.assertEqual(section["data"]["s1"]["genes"], 3)
+        self.assertIn("at least 5 mapped reads and at least 59.5% average coverage", section["description"])
+        # short reads: no filter, no box
+        section = self.run_tool("rgi_bwt", self.tmp / "s1")["rgi_bwt_mqc.json"]
+        self.assertEqual(section["data"]["s1"]["genes"], 3)
+        self.assertNotIn("EXPERIMENTAL", section["description"])
+        self.assertNotIn("all_genes", section["headers"])
+
     def test_sylph_profile(self):
         header = "Sample_file\tGenome_file\tTaxonomic_abundance\tSequence_abundance\tAdjusted_ANI\tContig_name\n"
         prof = self.write("profile/s1.tsv", header + "r.fq\tg/GCF_1.fna.gz\t70\t40\t98\tNZ_1 Acinetobacter baumannii ATCC 19606 chromosome, complete genome\n"

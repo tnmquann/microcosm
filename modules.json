@@ -80,6 +80,11 @@
             "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
             "installed_by": ["modules"]
           },
+          "chopper": {
+            "branch": "master",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+            "installed_by": ["modules"]
+          },
           "comebin/runcomebin": {
             "branch": "master",
             "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
@@ -135,6 +140,11 @@
           "fastp": {
             "branch": "master",
             "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+            "installed_by": ["modules"]
+          },
+          "fastplong": {
+            "branch": "master",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           },
           "fastqc": {
@@ -230,6 +240,11 @@
             "git_sha": "f161a9d0637622b4161f1782f87b85bcc53e6c23",
             "installed_by": ["modules"]
           },
+          "nanoplot": {
+            "branch": "master",
+            "git_sha": "e9d938d57e8cdc95cbbe66234f91a2353312427f",
+            "installed_by": ["modules"]
+          },
           "pigz/compress": {
             "branch": "master",
             "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
@@ -238,6 +253,11 @@
           "plasmidfinder": {
             "branch": "master",
             "git_sha": "6d46786420b4d7bc88eba026eb389c0c5535d120",
+            "installed_by": ["modules"]
+          },
+          "porechop/abi": {
+            "branch": "master",
+            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
             "installed_by": ["modules"]
           },
           "prokka": {

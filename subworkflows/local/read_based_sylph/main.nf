@@ -6,7 +6,8 @@ nextflow.enable.dsl = 2
 
 /*
  * Read-based profiling with sylph (--readbased_taxotools sylph).
- * Paired reads go straight to sylph profile (no MERGE_PAIREDENDSEQS).
+ * Paired or long reads go straight to sylph profile (no MERGE_PAIREDENDSEQS).
+ * Samples without any genome above sylph's thresholds are left out of sylph-tax and the merged tables, with a warning.
  * --enable_sylphtax adds sylph-tax taxprof and a merged table in the
  * --sylph_datatype column; --readbased_postprocess phyloseq|all adds phyloseq tables.
  * run_rgi: RGI-BWT runs here when the microcosm (sourmash) branch is not selected.
@@ -15,8 +16,7 @@ nextflow.enable.dsl = 2
 include { SYLPH_PROFILE } from '../../../modules/nf-core/sylph/profile/main'
 include { SYLPHTAX_TAXPROF } from '../../../modules/nf-core/sylphtax/taxprof/main'
 include { SYLPH_POSTPROCESS } from '../../../modules/local/sylph/postprocess/main'
-include { RGI_PREPARECARDDB } from '../../../modules/local/rgi/preparecarddb/main'
-include { RGI_BWT } from '../../../modules/local/rgi/bwt/main'
+include { RGI_BWT_READS } from '../rgi_bwt_reads/main'
 include { POSTPROCESS_READBASED } from '../../../modules/local/finalize/postprocess_readbased/main'
 include { pathList } from '../utils_microcosm/main'
 
@@ -50,7 +50,15 @@ workflow READ_BASED_SYLPH {
         if (sylph_taxonomies.size() != sylph_databases.size()) {
             error("--sylph_taxonomy has ${sylph_taxonomies.size()} file(s) but --sylph_database has ${sylph_databases.size()}: give one sylph-tax metadata file per database, in the same order (e.g. --sylph_database gtdb-r226-c200-dbv2.syl2db,fungi-refseq-2025-10-11-c200-dbv1.syldb --sylph_taxonomy gtdb_r226_metadata.tsv.gz,fungi_refseq_2025-10-11_metadata.tsv.gz)")
         }
-        SYLPHTAX_TAXPROF(SYLPH_PROFILE.out.profile_out, sylph_taxonomies)
+        // sylph-tax writes no file for a profile without genomes (e.g. a low-depth sample) and its task would fail: skip these samples
+        def profiles_with_genomes = SYLPH_PROFILE.out.profile_out.filter { meta, profile ->
+            def has_genomes = workflow.stubRun || profile.readLines().findAll { line -> line.trim() }.size() > 1
+            if (!has_genomes) {
+                log.warn("sylph found no genome above its thresholds in sample '${meta.id}': sylph-tax is skipped for it and the sample is not in the merged sylph tables.")
+            }
+            return has_genomes
+        }
+        SYLPHTAX_TAXPROF(profiles_with_genomes, sylph_taxonomies)
         ch_sylphtax = SYLPHTAX_TAXPROF.out.taxprof_output
 
         def make_phyloseq = params.readbased_postprocess in ['all', 'phyloseq']
@@ -69,22 +77,14 @@ workflow READ_BASED_SYLPH {
     }
 
     if (run_rgi && params.enable_rgi_bwt) {
-        def ch_rgi_db
-        if (params.rgi_preparecarddb_dir) {
-            ch_rgi_db = channel.value(file(params.rgi_preparecarddb_dir))
-        } else {
-            RGI_PREPARECARDDB([])
-            ch_rgi_db = RGI_PREPARECARDDB.out.db
-            versions_ch = versions_ch.mix(RGI_PREPARECARDDB.out.versions)
-        }
-        RGI_BWT(cleaned_reads_ch.map { meta, reads -> [meta, reads[0], reads[1]] }, ch_rgi_db)
-        versions_ch = versions_ch.mix(RGI_BWT.out.versions)
-        ch_rgi_results = RGI_BWT.out.outdir
+        RGI_BWT_READS(cleaned_reads_ch)
+        versions_ch = versions_ch.mix(RGI_BWT_READS.out.versions)
+        ch_rgi_results = RGI_BWT_READS.out.outdir
 
         // Collecting the RGI-BWT folders of all samples needs no taxonomy table, so it also runs without sourmash + YACHT
         if (params.readbased_postprocess in ['rgi_bwt', 'all']) {
             POSTPROCESS_READBASED(
-                RGI_BWT.out.outdir
+                RGI_BWT_READS.out.outdir
                     .map { _meta, rgi_dir -> rgi_dir }
                     .collect()
                     .map { rgi_dirs -> [[id: output_prefix], output_prefix, 'rgi_bwt', false, false, ' ', [], rgi_dirs] },

@@ -14,8 +14,7 @@ include { SOURMASH_TAXMETAGENOME } from '../../../modules/local/sourmash/taxmeta
 include { YACHT_RUN_SINGLESKETCH as YACHT_RUN } from '../../../modules/local/yacht/run_singlesketch/main'
 include { PROCESS_READBASED_RESULTS } from '../../../modules/local/finalize/process_readbased/main'
 include { POSTPROCESS_READBASED } from '../../../modules/local/finalize/postprocess_readbased/main'
-include { RGI_PREPARECARDDB } from '../../../modules/local/rgi/preparecarddb/main'
-include { RGI_BWT } from '../../../modules/local/rgi/bwt/main'
+include { RGI_BWT_READS } from '../rgi_bwt_reads/main'
 include { pathList; yachtSkipped; sortByName } from '../utils_microcosm/main'
 
 def deriveReadbasedBatchPrefix(outdir) {
@@ -57,40 +56,19 @@ workflow READ_BASED {
     }
 
     // ============================================================
-    // RGI Branch - Keep existing logic unchanged
+    // RGI Branch
     // ============================================================
     if (params.enable_rgi_bwt) {
-        // Transform reads for RGI_BWT
-        def rgi_reads = cleaned_reads_ch
-            .map { meta, reads -> 
-                def read1 = reads[0]
-                def read2 = reads[1]
-                return [meta, read1, read2]
-            }
-
-        // Prepare RGI database if not provided
-        if (params.rgi_preparecarddb_dir) {
-            ch_rgi_db = channel.value(file(params.rgi_preparecarddb_dir))
-        } else {
-            RGI_PREPARECARDDB([])
-            ch_rgi_db = RGI_PREPARECARDDB.out.db
-            versions_ch = versions_ch.mix(RGI_PREPARECARDDB.out.versions)
-        }
-
-        // Run RGI BWT
-        RGI_BWT(
-            rgi_reads,
-            ch_rgi_db
-        )
-        versions_ch = versions_ch.mix(RGI_BWT.out.versions)
-        ch_rgi_results = RGI_BWT.out.outdir
+        RGI_BWT_READS(cleaned_reads_ch)
+        versions_ch = versions_ch.mix(RGI_BWT_READS.out.versions)
+        ch_rgi_results = RGI_BWT_READS.out.outdir
     }
 
     // ============================================================
     // SOURMASH/YACHT Branch - New logic
     // ============================================================
     
-    // Step 1: Merge paired-end reads
+    // Step 1: One FASTQ per sample (paired files merged, a long-read file only renamed)
     MERGE_PAIREDENDSEQS(cleaned_reads_ch)
     versions_ch = versions_ch.mix(MERGE_PAIREDENDSEQS.out.versions)
 
@@ -157,6 +135,9 @@ workflow READ_BASED {
             file(params.yacht_database, checkIfExists: true)
         )
         versions_ch = versions_ch.mix(YACHT_RUN.out.versions.first())
+        YACHT_RUN.out.no_match.subscribe { meta, _note ->
+            log.warn("No genome of the YACHT database was found in sample '${meta.id}': it has no YACHT result and is not in the merged Sourmash-YACHT tables.")
+        }
         def ch_yacht_batch = YACHT_RUN.out.yacht_xlsx
             .map { _meta, xlsx -> xlsx }
             .collect()
@@ -184,7 +165,7 @@ workflow READ_BASED {
             def output_prefix = deriveReadbasedBatchPrefix(params.outdir)
             def postprocess_script = file("${projectDir}/bin/py_scripts/read_based/post_processing.py", checkIfExists: true)
             def rgi_bundle_ch = params.enable_rgi_bwt ?
-                RGI_BWT.out.outdir
+                RGI_BWT_READS.out.outdir
                     .map { _meta, rgi_dir -> rgi_dir }
                     .collect()
                     .map { rgi_dirs -> [rgi_dirs] } :

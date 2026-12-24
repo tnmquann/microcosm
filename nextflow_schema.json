@@ -15,7 +15,7 @@
                 "input": {
                     "type": "string",
                     "exists": true,
-                    "description": "Path to an input CSV file with a required non-empty sample_id column, or a directory containing paired FASTQ files. Optional only when --genome_input is supplied."
+                    "description": "Path to an input CSV file with a required non-empty sample_id column, or a directory containing paired FASTQ files. CSV rows take short_reads_1 + short_reads_2, or long_reads (one gzipped FASTQ; read-based profiling only) with an optional long_reads_platform (ont or pacbio_hifi). Optional only when --genome_input is supplied."
                 },
                 "outdir": {
                     "type": "string",
@@ -317,7 +317,7 @@
                     "type": "boolean",
                     "default": false,
                     "description": "Skip the entire preprocessing workflow (QC and host removal)",
-                    "help_text": "When enabled, the pipeline will use input reads directly for downstream analysis, bypassing Fastp and Hostile steps"
+                    "help_text": "When enabled, the pipeline uses the input reads directly for downstream analysis, without trimming, filtering and host removal of short and long reads."
                 },
                 "hostile_reference": {
                     "type": "string",
@@ -331,8 +331,7 @@
                 },
                 "hostile_ref_name": {
                     "type": "string",
-                    "default": "human-t2t-hla",
-                    "description": "Reference name for Hostile (defaults to hostile_index if not set)"
+                    "description": "Name of the index inside --hostile_reference (default: the value of --hostile_index)"
                 },
                 "hostile_fetch_args": {
                     "type": "string",
@@ -357,6 +356,68 @@
                     "type": "boolean",
                     "default": false,
                     "description": "Save merged paired-end reads"
+                },
+                "skip_hostile": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip host removal (hostile) of short and long reads"
+                },
+                "longread_qc_tool": {
+                    "type": "string",
+                    "default": "fastplong",
+                    "enum": ["fastplong", "chopper"],
+                    "description": "Long reads: adapter trimming and read filtering tool",
+                    "help_text": "fastplong trims adapters, filters reads and writes a report in one step. chopper filters reads after Porechop_ABI has trimmed ONT adapters (PacBio HiFi samples skip Porechop_ABI)."
+                },
+                "longread_min_quality": {
+                    "type": "number",
+                    "default": 7,
+                    "minimum": 0,
+                    "description": "Long reads: minimum mean read quality (Phred)",
+                    "help_text": "Used by fastplong (whole numbers) or chopper."
+                },
+                "longread_min_length": {
+                    "type": "integer",
+                    "default": 200,
+                    "minimum": 0,
+                    "description": "Long reads: minimum read length (bp)",
+                    "help_text": "The default is low because clinical samples can hold many reads below 500 bp; 1000 is common for assembly."
+                },
+                "fastplong_args": {
+                    "type": "string",
+                    "description": "Additional fastplong arguments"
+                },
+                "porechop_abi_args": {
+                    "type": "string",
+                    "description": "Additional Porechop_ABI arguments"
+                },
+                "chopper_args": {
+                    "type": "string",
+                    "description": "Additional chopper arguments"
+                },
+                "nanoplot_args": {
+                    "type": "string",
+                    "description": "Additional NanoPlot arguments"
+                },
+                "skip_nanoplot": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip NanoPlot (quality control of long reads, before and after preprocessing)"
+                },
+                "skip_fastplong": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip fastplong (--longread_qc_tool fastplong)"
+                },
+                "skip_porechop_abi": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip Porechop_ABI (--longread_qc_tool chopper)"
+                },
+                "skip_chopper": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip chopper (--longread_qc_tool chopper)"
                 }
             }
         },
@@ -1207,6 +1268,29 @@
                     "type": "string",
                     "default": "--local --clean",
                     "description": "Additional RGI BWT arguments"
+                },
+                "rgi_kma_longread_args": {
+                    "type": "string",
+                    "default": "-bcNano",
+                    "description": "RGI BWT: extra KMA options for ONT samples",
+                    "help_text": "Long reads are aligned with KMA single-end (-i) through bin/py_scripts/read_based/rgi_bwt_longread.py; -bcNano is KMA's base calling for Oxford Nanopore reads."
+                },
+                "rgi_kma_hifi_args": {
+                    "type": "string",
+                    "description": "RGI BWT: extra KMA options for PacBio HiFi samples"
+                },
+                "rgi_longread_min_reads": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "EXPERIMENTAL. RGI BWT, long reads: keep genes with at least this many mapped reads",
+                    "help_text": "The MultiQC report shows long-read genes with at least 10 mapped reads and 60% average coverage; this parameter changes the read threshold. If it is set, --readbased_postprocess all/rgi_bwt also writes a filtered copy of the long-read gene tables (<prefix>_rgi_bwt_filtered) next to the original ones; a threshold that is not set is not applied to that copy. The original tables always keep every gene."
+                },
+                "rgi_longread_min_coverage": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "EXPERIMENTAL. RGI BWT, long reads: keep genes with at least this average percent coverage",
+                    "help_text": "The MultiQC report shows long-read genes with at least 10 mapped reads and 60% average coverage; this parameter changes the coverage threshold. If it is set, --readbased_postprocess all/rgi_bwt also writes a filtered copy of the long-read gene tables (<prefix>_rgi_bwt_filtered) next to the original ones; a threshold that is not set is not applied to that copy. The original tables always keep every gene."
                 },
                 "rgi_preparecarddb_args": {
                     "type": "string",

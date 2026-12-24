@@ -13,6 +13,7 @@ plot file). Directories are searched recursively. A tool with no usable rows wri
   gunc            GUNC *maxCSS_level.tsv: per-bin chimerism table
   assembly_stats  assembly_stats.py *.assembly_stats.csv: per-bin statistics
   rgi_bwt         RGI bwt (reads) <sample>.gene_mapping_data.txt (+ overall_mapping_stats.txt): table + AMR gene families
+  rgi_bwt_longread  the same for long-read samples, only with genes above --min_reads / --min_coverage (EXPERIMENTAL box)
   rgi_amr         RGI main (bacterial genomes) <genome>.rgi.txt: table + AMR gene families
   sylph           sylph profile <sample>.tsv: table + abundance per reference genome (--datatype)
   sylphtax        sylph-tax <sample>.sylphmpa: top taxa per rank (--datatype; replaces MultiQC's sylphtax
@@ -36,8 +37,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-VERSION = "1.3.0"
-OPTIONS = {"datatype": "sequence_abundance"}  # set from --datatype in main()
+VERSION = "1.4.0"
+OPTIONS = {"datatype": "sequence_abundance", "min_reads": 10.0, "min_coverage": 60.0}  # set from the command line in main()
 # file name -> assembly name: MEGAHIT-s1.tiara.txt, MEGAHIT-s1.contigs_plasmid_summary.tsv, MEGAHIT-s1.pyrodigal.faa ...
 SUFFIX = re.compile(r"(_plasmid_summary|_virus_summary)?\.(txt|tsv|faa|csv)(\.gz)?$")
 TOOL = re.compile(r"\.(tiara|seqkit|skani|coverage|pyrodigal|prokka|geNomad|contigs|gene_mapping_data|overall_mapping_stats|rgi|binclassification|assembly_stats|kleborate|seqsero2_result|genotype_predictResults|salmonella_routing)$")
@@ -341,7 +342,8 @@ def family_plot(anchor: str, name: str, description: str, families: dict, top: i
     return bargraph(anchor, name, description, categories, [data], [label])
 
 
-def rgi_bwt(paths: list[Path], top: int) -> list:
+def rgi_bwt_tables(paths: list[Path], shown=lambda row: True) -> tuple[dict, dict]:
+    """Per-sample row and reads per AMR gene family; shown() picks the genes that are counted."""
     rows: dict[str, dict] = defaultdict(dict)
     families: dict[str, dict] = {}
     for path in pick(paths, r"\.overall_mapping_stats\.txt$"):
@@ -353,27 +355,59 @@ def rgi_bwt(paths: list[Path], top: int) -> list:
             rows[sample_name(path)].update(total_reads=number(total.group(1)), mapped_reads=number(mapped.group(1)),
                                            mapped_pct=100 * number(mapped.group(1)) / number(total.group(1)) if number(total.group(1)) else 0.0)
     for path in pick(paths, r"\.gene_mapping_data\.txt$"):
-        records = read_table(path)
+        all_records = read_table(path)
+        records = [row for row in all_records if shown(row)]
         name = sample_name(path)
         family = defaultdict(float)
         for row in records:
             family[row.get("AMR Gene Family") or "unknown"] += number(row.get("All Mapped Reads"))
         classes = {c.strip() for row in records for c in (row.get("Drug Class") or "").split(";") if c.strip()}
-        rows[name].update(genes=len(records), arg_reads=sum(number(r.get("All Mapped Reads")) for r in records), drug_classes=len(classes))
+        rows[name].update(all_genes=len(all_records), genes=len(records), arg_reads=sum(number(r.get("All Mapped Reads")) for r in records), drug_classes=len(classes))
         families[name] = dict(family)
+    return rows, families
+
+
+def rgi_bwt_headers(genes: str, longread: bool) -> dict:
     headers = {
         "total_reads": fmt("Reads", "Reads given to RGI bwt", "Blues"),
         "mapped_reads": fmt("Mapped", "Reads mapped to CARD references", "Purples"),
         "mapped_pct": fmt("Mapped %", "Share of reads mapped to CARD references", "Purples", "%", "{:,.2f}", max=100, min=0),
-        "genes": fmt("ARGs", "CARD reference genes with mapped reads (gene_mapping_data)", "Reds"),
+        "genes": fmt("ARGs", genes, "Reds"),
+        "all_genes": fmt("ARGs, unfiltered", "CARD reference genes with mapped reads (gene_mapping_data)", "Greys"),
         "arg_reads": fmt("Reads on ARGs", "Mapped reads summed over the reported genes", "Reds"),
         "drug_classes": fmt("Drug classes", "Distinct drug classes of the reported genes", "Oranges"),
     }
+    return headers if longread else {key: value for key, value in headers.items() if key != "all_genes"}
+
+
+def rgi_bwt(paths: list[Path], top: int) -> list:
+    rows, families = rgi_bwt_tables(paths)
+    headers = rgi_bwt_headers("CARD reference genes with mapped reads (gene_mapping_data)", False)
     return [
         table("microcosm_rgi_bwt", "Reads: AMR genes (RGI bwt)", "RGI bwt read mapping to CARD (--enable_rgi_bwt). "
               "Files: Readbased_Analysis/rgi_bwt/.", headers, rows, "Sample"),
         family_plot("microcosm_rgi_bwt_families", "Reads: AMR gene families (RGI bwt)", f"Mapped reads per AMR gene family "
                     f"(top {top}).", families, top, "Mapped reads"),
+    ]
+
+
+def rgi_bwt_longread(paths: list[Path], top: int) -> list:
+    min_reads, min_coverage = OPTIONS["min_reads"], OPTIONS["min_coverage"]
+    rows, families = rgi_bwt_tables(paths, lambda row: number(row.get("All Mapped Reads")) >= min_reads
+                                    and number(row.get("Average Percent Coverage")) >= min_coverage)
+    rule = f"at least {min_reads:g} mapped reads and at least {min_coverage:g}% average coverage"
+    # inline colours: the box must look the same in the light and dark report themes
+    box = ('<div role="alert" style="border:2px solid #b71c1c;background:#c62828;color:#ffffff;padding:10px 14px;'
+           'border-radius:4px;margin:8px 0"><strong>EXPERIMENTAL</strong> &ndash; AMR genes from long reads. This section shows only '
+           f"genes with {rule}. The filter is for display only: the result files in Readbased_Analysis/rgi_bwt/ hold every gene. "
+           "Confirm genes of interest before use; close homologues (e.g. van and qac genes) can still be false positives.</div>")
+    headers = rgi_bwt_headers(f"CARD reference genes with {rule}", True)
+    # the box is part of both sections: each can be read (or linked to) on its own
+    return [
+        table("microcosm_rgi_bwt_longread", "Long reads: AMR genes (RGI bwt)", f"{box}Long-read mapping to CARD with KMA "
+              "(--enable_rgi_bwt). Thresholds: --rgi_longread_min_reads, --rgi_longread_min_coverage.", headers, rows, "Sample"),
+        family_plot("microcosm_rgi_bwt_longread_families", "Long reads: AMR gene families (RGI bwt)", f"{box}Mapped reads per AMR "
+                    f"gene family (top {top}).", families, top, "Mapped reads"),
     ]
 
 
@@ -653,7 +687,7 @@ def salmonella(paths: list[Path], _top: int) -> list:
                   "Files: Bacterial_Analysis/salmonella/.", headers, rows, "Genome")]
 
 
-TOOLS = {f.__name__: f for f in (contig_summary, pyrodigal, genomad, tiara_contigs, skani, tiara_bins, gunc, assembly_stats, rgi_bwt, rgi_amr, sylph, sylphtax, kleborate, salmonella)}
+TOOLS = {f.__name__: f for f in (contig_summary, pyrodigal, genomad, tiara_contigs, skani, tiara_bins, gunc, assembly_stats, rgi_bwt, rgi_bwt_longread, rgi_amr, sylph, sylphtax, kleborate, salmonella)}
 
 
 def expand(paths: list[Path]) -> list[Path]:
@@ -673,9 +707,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--outdir", type=Path, default=Path("."))
     parser.add_argument("--datatype", choices=["sequence_abundance", "taxonomic_abundance"], default="sequence_abundance",
                         help="sylph / sylphtax: plotted abundance (the pipeline passes --sylph_datatype)")
+    parser.add_argument("--min_reads", type=float, default=OPTIONS["min_reads"], help="rgi_bwt_longread: mapped reads of the genes shown")
+    parser.add_argument("--min_coverage", type=float, default=OPTIONS["min_coverage"],
+                        help="rgi_bwt_longread: average percent coverage of the genes shown")
     parser.add_argument("--version", action="version", version=VERSION)
     args = parser.parse_args(argv)
-    OPTIONS["datatype"] = args.datatype
+    OPTIONS.update(datatype=args.datatype, min_reads=args.min_reads, min_coverage=args.min_coverage)
 
     args.outdir.mkdir(parents=True, exist_ok=True)
     written = []

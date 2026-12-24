@@ -31,6 +31,7 @@ typing / AMR layer, and summarises every run in one MultiQC report. It is built 
 
 > [!NOTE]
 > **microcosm 2.0.2** (second patch of 2.0.0, the first release under the new name) needs **Nextflow ≥ 26.04**. It updates the binning tools and puts SPAdes files in one folder per sample; see the [changelog](CHANGELOG.md). It was published again on 2026-12-20 with fixes for bins that were lost or mislabelled after binning: if you downloaded 2.0.2 before that day, run `nextflow drop tnmquann/microcosm && nextflow pull tnmquann/microcosm -r 2.0.2`.
+> **Long reads (beta):** `2.1.0-beta.1` adds Oxford Nanopore and PacBio HiFi reads to read-based profiling; see [Long reads](#long-reads-beta).
 > Coming from metaflow 1.x? Read [Upgrading from metaflow 1.x](#upgrading-from-metaflow-1x).
 
 <table>
@@ -169,6 +170,7 @@ s2,1,0,data/s2_1.fq.gz,data/s2_2.fq.gz,
 ```
 
 - CSV (`--input_format csv`, default) or a folder of paired FASTQ (`*_1/*_2` or `*_R1/*_R2`, `--input_format directory`)
+- Long reads (beta): one gzipped FASTQ in `long_reads`, optional column `long_reads_platform`; see [Long reads](#long-reads-beta)
 - Pre-computed assemblies: `--assembly_input` (`sample_id,run_id,group,assembler,fasta`)
 
 </td>
@@ -238,6 +240,38 @@ nextflow run tnmquann/microcosm -r 2.0.2 -profile singularity \
 > Add `-resume` to continue a stopped run, and `--max_cpus 16 --max_memory 64.GB` to cap the machine use.
 > More recipes: [Cookbook](https://github.com/tnmquann/microcosm/wiki/microcosm-cookbook).
 
+## Long reads (beta)
+
+`2.1.0-beta.1` profiles Oxford Nanopore and PacBio HiFi reads with the read-based route (`--enable_readbase`). Long-read assembly,
+binning and samples with both read types are not supported yet. Short-read and long-read samples can share one CSV:
+
+```csv
+sample_id,run_id,group,short_reads_1,short_reads_2,long_reads,long_reads_platform
+s1,1,0,data/s1_1.fq.gz,data/s1_2.fq.gz,,
+s2,1,0,,,data/s2.ont.fastq.gz,ont
+s3,1,0,,,data/s3.hifi.fastq.gz,pacbio_hifi
+```
+
+```bash
+nextflow run tnmquann/microcosm -r 2.1.0-beta.1 -profile singularity \
+    --input samples.csv --outdir project_L --enable_readbase \
+    --sourmash_database /db/gtdb-rs226-reps.k31.rocksdb --sourmash_taxonomy_csv /db/gtdb-rs226.lineages.csv \
+    --yacht_database /db/yacht_rs226_k31.json --enable_rgi_bwt
+```
+
+| Step | Default | Options |
+|:---|:---|:---|
+| Quality control | NanoPlot, before and after preprocessing | `--skip_nanoplot`, `--nanoplot_args` |
+| Adapters and filtering | fastplong: mean quality ≥ 7, length ≥ 200 bp | `--longread_min_quality`, `--longread_min_length`, `--fastplong_args`, `--skip_fastplong` |
+| The same with other tools | off | `--longread_qc_tool chopper`: Porechop_ABI (ONT only) + chopper; `--skip_porechop_abi`, `--skip_chopper` |
+| Host removal | hostile with minimap2 | `--hostile_reference` (needs `<index>.fa[.gz]` or `<index>.mmi`), `--hostile_index`, `--skip_hostile` |
+
+> [!WARNING]
+> **AMR genes from long reads are EXPERIMENTAL.** The MultiQC report shows only genes with ≥ 10 mapped reads and ≥ 60% average coverage.
+> Set `--rgi_longread_min_reads` and/or `--rgi_longread_min_coverage` to change this; `--readbased_postprocess all|rgi_bwt` then also writes a
+> filtered copy of the gene tables (`<prefix>_rgi_bwt_filtered/`) with the limits you set. The original tables always keep every gene.
+> `--rgi_include_other_models` also reports mutation and rRNA models without checking the mutation (short reads too).
+
 ## Read-based analysis
 
 ### Profilers
@@ -245,7 +279,7 @@ nextflow run tnmquann/microcosm -r 2.0.2 -profile singularity \
 | `--readbased_taxotools` | Runs | Outputs |
 |:---|:---|:---|
 | `microcosm` (default) | sourmash gather + YACHT | `Readbased_Analysis/Sourmash-YACHT/` |
-| `sylph` | sylph profile per sample (paired reads, no merging) | `Readbased_Analysis/sylph/` |
+| `sylph` | sylph profile per sample (paired or long reads, no merging) | `Readbased_Analysis/sylph/` |
 | `microcosm,sylph` | both | both folders |
 
 <details>

@@ -1,5 +1,48 @@
 # Changelog
 
+## 2.1.0-beta.1 - 2026-12-24 (pre-release)
+
+Beta release: **long reads (Oxford Nanopore, PacBio HiFi) in read-based profiling**. Requires Nextflow ≥ 26.04. The stable release is still 2.0.2. Assembly and binning of long reads, and samples with both short and long reads, are not supported yet.
+
+### Long reads
+
+- **Input**: the CSV column `long_reads` (one gzipped FASTQ per row) is now read, with a new optional column `long_reads_platform`: `ont` (default) or `pacbio_hifi`. Short-read and long-read samples can be in the same CSV. A row with both read types stops the run with a clear message, and so do long reads without `--enable_readbase`.
+- **Preprocessing**: NanoPlot (in place of FastQC), then fastplong, then host removal with hostile (minimap2), then NanoPlot again. fastplong trims adapters and drops reads below mean quality 7 or shorter than 200 bp. The length limit is low on purpose: clinical samples can hold many reads below 500 bp.
+- **`--longread_qc_tool chopper`** uses Porechop_ABI (adapters, ONT samples only) and chopper with the same two thresholds instead of fastplong.
+- **Host removal** builds one minimap2 index per run and platform (preset `map-ont` or `map-hifi`) from `<index>.fa[.gz]` in `--hostile_reference`, or uses an existing `<index>.mmi`. Without `--hostile_reference` the index is downloaded and kept in `Databases/hostile_longread/`. About 13 GB of memory are needed for the human genome.
+- **Profiling**: sourmash + YACHT, sylph (`-r`) and sylph-tax run as for short reads.
+- **AMR genes on long reads (EXPERIMENTAL)**: RGI 6.0.5 reads a single FASTQ as interleaved pairs, so long reads go through `bin/py_scripts/read_based/rgi_bwt_longread.py`, which runs KMA single-end with `--rgi_kma_longread_args` (ONT, default `-bcNano`) or `--rgi_kma_hifi_args` (HiFi). The single-end change comes from the `--kma_ont` option of [edwardbirdlab/rgi](https://github.com/edwardbirdlab/rgi). Only `--rgi_aligner kma` works with long reads.
+- **Filter for long-read AMR genes**: the MultiQC report has its own long-read section with a red EXPERIMENTAL box and shows only genes with at least 10 mapped reads and 60% average coverage. `--rgi_longread_min_reads` and `--rgi_longread_min_coverage` change these limits. When you set one or both, `--readbased_postprocess all|rgi_bwt` also writes a filtered copy of the long-read gene tables, `Post_processing/<prefix>_rgi_bwt_filtered/`, using only the limits you set. The original tables always keep every gene.
+
+### Fixed (short reads too)
+
+- **Parameters in a `-c` config file were ignored without a message.** 85 parameters were read before the `-c` file, so their default was used: `save_*`, `enable_copy*`, and tool settings such as `rgi_include_other_models`, `annotation_bakta_*`, `annotation_prokka_*`, `min_contig_size` or `genomad_splits`. They now work the same on the command line, in `-params-file` and in `-c`. **If you set such a parameter in a `-c` file, results of 2.0.2 and earlier used the default, and this version can give different results.** `--outdir`, `--publish_dir_mode`, `--max_cpus`, `--max_memory` and `--max_time` must still be given on the command line or in `-params-file`.
+- **One sample without any known genome stopped the whole run** in sylph-tax (`mv: cannot stat '*.sylphmpa'`) and in YACHT (`Multisearch file is empty`), for example a low-depth sample. These samples are now skipped in that step with a warning that names them.
+- **RGI bwt wrote into the CARD database folder.** A missing or incomplete aligner index was built inside `--rgi_preparecarddb_dir`, by all samples at the same time. The database is now only read, and a missing index is built once per run in the work folder.
+- `--hostile_index` was ignored with `--hostile_reference` (`--hostile_ref_name` had its own default), and when the index was downloaded the name was always `human-t2t-hla`.
+- `--enable_singlesketch` ignored `--sourmash_profile`, `--sourmash_ksize` and `--sourmash_thresholdbp`. With the defaults, sketches now hold k=31 and k=51 as in batch mode (before: also k=21); results at k=31 do not change.
+- A failing hostile task could pass with truncated reads, because its exit status was hidden by a pipe.
+
+### Added
+
+- `--longread_qc_tool`, `--longread_min_quality`, `--longread_min_length`, `--fastplong_args`, `--porechop_abi_args`, `--chopper_args`, `--nanoplot_args`.
+- `--skip_nanoplot`, `--skip_fastplong`, `--skip_porechop_abi`, `--skip_chopper`, and `--skip_hostile` (short and long reads).
+- `--rgi_kma_longread_args`, `--rgi_kma_hifi_args`, `--rgi_longread_min_reads`, `--rgi_longread_min_coverage`.
+- Small ONT and HiFi test data in `test_data/longreads/`, and nf-tests for long reads (`nf-test.config`, `tests/`).
+
+### Changed
+
+- Without `--hostile_reference`, short-read runs download only the Bowtie2 index (before: also the minimap2 index, which they did not use).
+
+| New tool | Version |
+|:---|:---|
+| NanoPlot | 1.48.0 |
+| fastplong | 0.4.1 |
+| Porechop_ABI | 0.5.0 |
+| chopper | 0.14.1 |
+
+**Full changelog**: [2.0.2...2.1.0-beta.1](https://github.com/tnmquann/microcosm/compare/2.0.2...2.1.0-beta.1)
+
 ## 2.0.2 - 2026-12-17
 
 Patch release for the genome-resolved path ([#96](https://github.com/tnmquann/microcosm/issues/96)). Requires Nextflow ≥ 26.04. Binning and bin refinement tools are updated, seven parameters are added, and SPAdes files now get one folder per sample.

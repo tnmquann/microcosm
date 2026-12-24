@@ -65,3 +65,31 @@ def binqcTools() {
     }
     return tools
 }
+
+// Long-read platforms of the CSV column long_reads_platform, with their minimap2 preset (host removal).
+def longreadPresets() {
+    return [ont: 'map-ont', pacbio_hifi: 'map-hifi']
+}
+
+// long_reads_platform cell -> ont (default) or pacbio_hifi.
+def longreadPlatform(value, sample_id) {
+    def platform = value?.toString()?.trim()?.toLowerCase() ?: 'ont'
+    if (!longreadPresets().containsKey(platform)) {
+        error("Sample ${sample_id}: unsupported long_reads_platform '${value}'. Use ${longreadPresets().keySet().join(' or ')}.")
+    }
+    return platform
+}
+
+// --longread_qc_tool: fastplong (default) or chopper (with Porechop_ABI for ONT adapters).
+def longreadQcTool() {
+    def tool = (params.longread_qc_tool ?: 'fastplong').toString().trim().toLowerCase()
+    if (!(tool in ['fastplong', 'chopper'])) {
+        error("Unsupported --longread_qc_tool '${params.longread_qc_tool}'. Use fastplong or chopper.")
+    }
+    return tool
+}
+
+// Name of the host index: --hostile_ref_name (file name inside --hostile_reference), else --hostile_index.
+def hostileIndexName() {
+    return params.hostile_ref_name ?: params.hostile_index ?: 'human-t2t-hla'
+}

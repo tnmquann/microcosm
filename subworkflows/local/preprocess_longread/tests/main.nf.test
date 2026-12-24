@@ -1,0 +1,101 @@
+// Read names of test_data/longreads tell their origin (target, host, short, lowq), so each test checks which reads are left.
+def origins = { fastq ->
+    new java.util.zip.GZIPInputStream(new File(fastq.toString()).newInputStream()).readLines().findAll { line -> line ==~ /@(target|host|short|lowq)_\d+.*/ }
+        .countBy { line -> line.substring(1).tokenize('_')[0] }
+}
+
+nextflow_workflow {
+
+    name "Test Workflow PREPROCESS_LONGREAD"
+    script "../main.nf"
+    workflow "PREPROCESS_LONGREAD"
+    config "./nextflow.config"
+
+    tag "longread"
+
+    test("fastplong and hostile: only target reads are left (ONT and HiFi)") {
+        when {
+            params {
+                hostile_reference = "${projectDir}/test_data/hostile"
+            }
+            workflow {
+                """
+                input[0] = channel.of(
+                    [[id: 'ont', single_end: true, long_reads: true, long_reads_platform: 'ont'], [file("${projectDir}/test_data/longreads/sim_ont.fastq.gz")]],
+                    [[id: 'hifi', single_end: true, long_reads: true, long_reads_platform: 'pacbio_hifi'], [file("${projectDir}/test_data/longreads/sim_hifi.fastq.gz")]]
+                )
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.out.cleaned_reads.size() == 2
+            workflow.out.cleaned_reads.each { meta, reads -> assert origins([reads].flatten()[0]) == [target: 170] }
+            assert workflow.trace.succeeded().count { task -> task.name.contains('HOSTILE_LONGREAD_INDEX') } == 2
+        }
+    }
+
+    test("Porechop_ABI and chopper: Porechop_ABI only for ONT, same reads left") {
+        when {
+            params {
+                hostile_reference = "${projectDir}/test_data/hostile"
+                longread_qc_tool  = 'chopper'
+            }
+            workflow {
+                """
+                input[0] = channel.of(
+                    [[id: 'ont', single_end: true, long_reads: true, long_reads_platform: 'ont'], [file("${projectDir}/test_data/longreads/sim_ont.fastq.gz")]],
+                    [[id: 'hifi', single_end: true, long_reads: true, long_reads_platform: 'pacbio_hifi'], [file("${projectDir}/test_data/longreads/sim_hifi.fastq.gz")]]
+                )
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.out.cleaned_reads.size() == 2
+            workflow.out.cleaned_reads.each { meta, reads -> assert origins([reads].flatten()[0]) == [target: 170] }
+            assert workflow.trace.succeeded().count { task -> task.name.contains('PORECHOP_ABI') } == 1
+            assert workflow.trace.succeeded().count { task -> task.name.contains('FASTPLONG') } == 0
+        }
+    }
+
+    test("every step skipped: reads pass unchanged and no task runs") {
+        when {
+            params {
+                skip_nanoplot  = true
+                skip_fastplong = true
+                skip_hostile   = true
+            }
+            workflow {
+                """
+                input[0] = channel.of([[id: 'ont', single_end: true, long_reads: true, long_reads_platform: 'ont'], [file("${projectDir}/test_data/longreads/sim_ont.fastq.gz")]])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().size() == 0
+            assert origins([workflow.out.cleaned_reads[0][1]].flatten()[0]) == [target: 170, host: 30, short: 20, lowq: 20]
+        }
+    }
+
+    test("a sample without reads after filtering is left out") {
+        when {
+            params {
+                skip_nanoplot       = true
+                skip_hostile        = true
+                longread_min_length = 100000
+            }
+            workflow {
+                """
+                input[0] = channel.of([[id: 'ont', single_end: true, long_reads: true, long_reads_platform: 'ont'], [file("${projectDir}/test_data/longreads/sim_ont.fastq.gz")]])
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            assert workflow.out.cleaned_reads.size() == 0
+            assert path("${outputDir}/../meta/nextflow.log").text.contains("has no long reads left after read filtering")
+        }
+    }
+}
