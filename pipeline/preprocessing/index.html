@@ -110,6 +110,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../overview/">Pipeline overview</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Read preprocessing</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../read-based/">Read-based analysis</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../long-reads/">Long reads (beta)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../assembly/">Assembly and contig analysis</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../binning/">Binning and MAGs</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../bacterial/">Bacterial genome analysis</a></li>
@@ -172,7 +173,7 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="tex2jax_ignore mathjax_ignore" id="read-preprocessing">
 <h1>Read preprocessing<a class="headerlink" href="#read-preprocessing" title="Link to this heading">¶</a></h1>
-<p>Every route that starts from reads first checks, trims and decontaminates them.</p>
+<p>Every route that starts from reads first checks, trims and decontaminates them. This page is about short reads; long reads (beta) use other tools, see <a class="reference internal" href="../long-reads/#preprocessing"><span class="std std-ref">Long reads</span></a>.</p>
 <p>These steps trim away the adapter sequences present in input reads, remove low-quality bases, and discard reads that are too short. It also removes host contaminants. FastQC is run for visualizing the general quality metrics of the sequencing runs before and after trimming.</p>
 <section id="fastqc">
 <h2>FastQC<a class="headerlink" href="#fastqc" title="Link to this heading">¶</a></h2>

@@ -110,6 +110,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/overview/">Pipeline overview</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/preprocessing/">Read preprocessing</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/read-based/">Read-based analysis</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/long-reads/">Long reads (beta)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/assembly/">Assembly and contig analysis</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/binning/">Binning and MAGs</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/bacterial/">Bacterial genome analysis</a></li>
@@ -139,6 +140,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#workflow-overview">Workflow Overview</a></li>
 <li><a class="reference internal" href="#development-roadmap">Development Roadmap</a><ul>
+<li><a class="reference internal" href="#in-beta-2-1-0-beta-1">In beta: 2.1.0-beta.1</a></li>
 <li><a class="reference internal" href="#done-in-2-0-2">Done in 2.0.2</a></li>
 <li><a class="reference internal" href="#done-in-2-0-1">Done in 2.0.1</a></li>
 <li><a class="reference internal" href="#done-in-2-0-0">Done in 2.0.0</a></li>
@@ -186,6 +188,13 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="development-roadmap">
 <h2>Development Roadmap<a class="headerlink" href="#development-roadmap" title="Link to this heading">¶</a></h2>
+<section id="in-beta-2-1-0-beta-1">
+<h3>In beta: 2.1.0-beta.1<a class="headerlink" href="#in-beta-2-1-0-beta-1" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><strong>Long reads</strong> (Oxford Nanopore, PacBio HiFi) in read-based profiling: NanoPlot, fastplong or Porechop_ABI + chopper, hostile, sourmash + YACHT, sylph, RGI bwt (experimental).</p></li>
+<li><p>Parameters set in a <code class="docutils literal notranslate"><span class="pre">-c</span></code> config file now take effect; samples without any known genome no longer stop the run.</p></li>
+</ul>
+</section>
 <section id="done-in-2-0-2">
 <h3>Done in 2.0.2<a class="headerlink" href="#done-in-2-0-2" title="Link to this heading">¶</a></h3>
 <ul class="simple">
@@ -220,8 +229,8 @@ representative (<code class="docutils literal notranslate"><span class="pre">yac
 Develop tools for identifying and recovering plasmid sequences from metagenomic data (plasmid contigs are already flagged by geNomad).</p></li>
 <li><p><strong>More species-specific typing:</strong>
 e.g. <em>Enterobacter</em> and other priority pathogens.</p></li>
-<li><p><strong>Long-read Metagenome Support:</strong>
-Extend pipeline compatibility to handle long-read sequencing data, broadening the range of supported technologies.</p></li>
+<li><p><strong>Long-read assembly and binning</strong>, and samples with both short and long reads
+(read-based profiling of long reads is in the 2.1.0 beta).</p></li>
 <li><p><strong>Read preprocessing:</strong> PhiX removal and depth normalization (BBNorm).</p></li>
 </ul>
 <p>If you have suggestions or specific needs, please reach out or contribute via GitHub. Our goal is to make <strong>microcosm</strong> as user-friendly and versatile as possible.</p>

@@ -110,6 +110,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/overview/">Pipeline overview</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/preprocessing/">Read preprocessing</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/read-based/">Read-based analysis</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/long-reads/">Long reads (beta)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/assembly/">Assembly and contig analysis</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/binning/">Binning and MAGs</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/bacterial/">Bacterial genome analysis</a></li>
@@ -187,6 +188,9 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="tex2jax_ignore mathjax_ignore" id="parameters">
 <h1>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">¶</a></h1>
+<p>This list is for the beta <code class="docutils literal notranslate"><span class="pre">2.1.0-beta.1</span></code>. The long-read parameters (<code class="docutils literal notranslate"><span class="pre">--longread_*</span></code>, <code class="docutils literal notranslate"><span class="pre">--rgi_longread_*</span></code>, <code class="docutils literal notranslate"><span class="pre">--rgi_kma_*</span></code>,
+<code class="docutils literal notranslate"><span class="pre">--fastplong_args</span></code>, <code class="docutils literal notranslate"><span class="pre">--porechop_abi_args</span></code>, <code class="docutils literal notranslate"><span class="pre">--chopper_args</span></code>, <code class="docutils literal notranslate"><span class="pre">--nanoplot_args</span></code>) and <code class="docutils literal notranslate"><span class="pre">--skip_hostile</span></code>, <code class="docutils literal notranslate"><span class="pre">--skip_nanoplot</span></code>,
+<code class="docutils literal notranslate"><span class="pre">--skip_fastplong</span></code>, <code class="docutils literal notranslate"><span class="pre">--skip_porechop_abi</span></code>, <code class="docutils literal notranslate"><span class="pre">--skip_chopper</span></code> are not in 2.0.2; all others are the same.</p>
 <p>Every parameter of microcosm, generated from <code class="docutils literal notranslate"><span class="pre">nextflow_schema.json</span></code> (the same file Nextflow validates your
 run against). Give them on the command line (<code class="docutils literal notranslate"><span class="pre">--name</span> <span class="pre">value</span></code>) or in a <code class="docutils literal notranslate"><span class="pre">-params-file</span></code>.
 Run <code class="docutils literal notranslate"><span class="pre">nextflow</span> <span class="pre">run</span> <span class="pre">tnmquann/microcosm</span> <span class="pre">-r</span> <span class="pre">2.0.2</span> <span class="pre">--help</span></code> for the same list in the terminal.</p>
@@ -211,7 +215,7 @@ Run <code class="docutils literal notranslate"><span class="pre">nextflow</span>
 <tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--input</span></code></p></td>
 <td class="text-left"><p>string</p></td>
 <td class="text-left"><p></p></td>
-<td class="text-left"><p>Path to an input CSV file with a required non-empty sample_id column, or a directory containing paired FASTQ files. Optional only when --genome_input is supplied.</p></td>
+<td class="text-left"><p>Path to an input CSV file with a required non-empty sample_id column, or a directory containing paired FASTQ files. CSV rows take short_reads_1 + short_reads_2, or long_reads (one gzipped FASTQ; read-based profiling only) with an optional long_reads_platform (ont or pacbio_hifi). Optional only when --genome_input is supplied.</p></td>
 </tr>
 <tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--outdir</span></code></p></td>
 <td class="text-left"><p>string</p></td>
@@ -624,8 +628,8 @@ Run <code class="docutils literal notranslate"><span class="pre">nextflow</span>
 </tr>
 <tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--hostile_ref_name</span></code></p></td>
 <td class="text-left"><p>string</p></td>
-<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">human-t2t-hla</span></code></p></td>
-<td class="text-left"><p>Reference name for Hostile (defaults to hostile_index if not set)</p></td>
+<td class="text-left"><p></p></td>
+<td class="text-left"><p>Name of the index inside --hostile_reference (default: the value of --hostile_index)</p></td>
 </tr>
 <tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--hostile_fetch_args</span></code></p></td>
 <td class="text-left"><p>string</p></td>
@@ -652,13 +656,88 @@ Run <code class="docutils literal notranslate"><span class="pre">nextflow</span>
 <td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td class="text-left"><p>Save merged paired-end reads</p></td>
 </tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--skip_hostile</span></code></p></td>
+<td class="text-left"><p>boolean</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td class="text-left"><p>Skip host removal (hostile) of short and long reads</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--longread_qc_tool</span></code></p></td>
+<td class="text-left"><p>string</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">fastplong</span></code></p></td>
+<td class="text-left"><p>Long reads: adapter trimming and read filtering tool. Choices: <code class="docutils literal notranslate"><span class="pre">fastplong</span></code>, <code class="docutils literal notranslate"><span class="pre">chopper</span></code>. <a class="reference internal" href="#help-longread-qc-tool"><span class="std std-ref">more</span></a></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--longread_min_quality</span></code></p></td>
+<td class="text-left"><p>number</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">7</span></code></p></td>
+<td class="text-left"><p>Long reads: minimum mean read quality (Phred) <a class="reference internal" href="#help-longread-min-quality"><span class="std std-ref">more</span></a></p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--longread_min_length</span></code></p></td>
+<td class="text-left"><p>integer</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">200</span></code></p></td>
+<td class="text-left"><p>Long reads: minimum read length (bp) <a class="reference internal" href="#help-longread-min-length"><span class="std std-ref">more</span></a></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--fastplong_args</span></code></p></td>
+<td class="text-left"><p>string</p></td>
+<td class="text-left"><p></p></td>
+<td class="text-left"><p>Additional fastplong arguments</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--porechop_abi_args</span></code></p></td>
+<td class="text-left"><p>string</p></td>
+<td class="text-left"><p></p></td>
+<td class="text-left"><p>Additional Porechop_ABI arguments</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--chopper_args</span></code></p></td>
+<td class="text-left"><p>string</p></td>
+<td class="text-left"><p></p></td>
+<td class="text-left"><p>Additional chopper arguments</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--nanoplot_args</span></code></p></td>
+<td class="text-left"><p>string</p></td>
+<td class="text-left"><p></p></td>
+<td class="text-left"><p>Additional NanoPlot arguments</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--skip_nanoplot</span></code></p></td>
+<td class="text-left"><p>boolean</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td class="text-left"><p>Skip NanoPlot (quality control of long reads, before and after preprocessing)</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--skip_fastplong</span></code></p></td>
+<td class="text-left"><p>boolean</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td class="text-left"><p>Skip fastplong (--longread_qc_tool fastplong)</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--skip_porechop_abi</span></code></p></td>
+<td class="text-left"><p>boolean</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td class="text-left"><p>Skip Porechop_ABI (--longread_qc_tool chopper)</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--skip_chopper</span></code></p></td>
+<td class="text-left"><p>boolean</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td class="text-left"><p>Skip chopper (--longread_qc_tool chopper)</p></td>
+</tr>
 </tbody>
 </table>
 </div>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-skip-preprocess">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">--skip_preprocess</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">When enabled, the pipeline will use input reads directly for downstream analysis, bypassing Fastp and Hostile steps</p>
+<p class="sd-card-text">When enabled, the pipeline uses the input reads directly for downstream analysis, without trimming, filtering and host removal of short and long reads.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-longread-qc-tool">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--longread_qc_tool</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">fastplong trims adapters, filters reads and writes a report in one step. chopper filters reads after Porechop_ABI has trimmed ONT adapters (PacBio HiFi samples skip Porechop_ABI).</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-longread-min-quality">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--longread_min_quality</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Used by fastplong (whole numbers) or chopper.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-longread-min-length">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--longread_min_length</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The default is low because clinical samples can hold many reads below 500 bp; 1000 is common for assembly.</p>
 </div>
 </details></section>
 <section id="workflow-options">
@@ -1684,6 +1763,26 @@ Run <code class="docutils literal notranslate"><span class="pre">nextflow</span>
 <td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--local</span> <span class="pre">--clean</span></code></p></td>
 <td class="text-left"><p>Additional RGI BWT arguments</p></td>
 </tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--rgi_kma_longread_args</span></code></p></td>
+<td class="text-left"><p>string</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">-bcNano</span></code></p></td>
+<td class="text-left"><p>RGI BWT: extra KMA options for ONT samples <a class="reference internal" href="#help-rgi-kma-longread-args"><span class="std std-ref">more</span></a></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--rgi_kma_hifi_args</span></code></p></td>
+<td class="text-left"><p>string</p></td>
+<td class="text-left"><p></p></td>
+<td class="text-left"><p>RGI BWT: extra KMA options for PacBio HiFi samples</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--rgi_longread_min_reads</span></code></p></td>
+<td class="text-left"><p>integer</p></td>
+<td class="text-left"><p></p></td>
+<td class="text-left"><p>EXPERIMENTAL. RGI BWT, long reads: keep genes with at least this many mapped reads <a class="reference internal" href="#help-rgi-longread-min-reads"><span class="std std-ref">more</span></a></p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--rgi_longread_min_coverage</span></code></p></td>
+<td class="text-left"><p>number</p></td>
+<td class="text-left"><p></p></td>
+<td class="text-left"><p>EXPERIMENTAL. RGI BWT, long reads: keep genes with at least this average percent coverage <a class="reference internal" href="#help-rgi-longread-min-coverage"><span class="std std-ref">more</span></a></p></td>
+</tr>
 <tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--rgi_preparecarddb_args</span></code></p></td>
 <td class="text-left"><p>string</p></td>
 <td class="text-left"><p></p></td>
@@ -1711,6 +1810,21 @@ Run <code class="docutils literal notranslate"><span class="pre">nextflow</span>
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">--rgi_include_wildcard</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">When a bacterial-genome RGI database is supplied, WildCARD files are required only when this option is enabled.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-rgi-kma-longread-args">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--rgi_kma_longread_args</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Long reads are aligned with KMA single-end (-i) through bin/py_scripts/read_based/rgi_bwt_longread.py; -bcNano is KMA's base calling for Oxford Nanopore reads.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-rgi-longread-min-reads">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--rgi_longread_min_reads</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The MultiQC report shows long-read genes with at least 10 mapped reads and 60% average coverage; this parameter changes the read threshold. If it is set, --readbased_postprocess all/rgi_bwt also writes a filtered copy of the long-read gene tables (<prefix>_rgi_bwt_filtered) next to the original ones; a threshold that is not set is not applied to that copy. The original tables always keep every gene.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-rgi-longread-min-coverage">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">--rgi_longread_min_coverage</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The MultiQC report shows long-read genes with at least 10 mapped reads and 60% average coverage; this parameter changes the coverage threshold. If it is set, --readbased_postprocess all/rgi_bwt also writes a filtered copy of the long-read gene tables (<prefix>_rgi_bwt_filtered) next to the original ones; a threshold that is not set is not applied to that copy. The original tables always keep every gene.</p>
 </div>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="help-rgi-preparecarddb-dir">
 <summary class="sd-summary-title sd-card-header">

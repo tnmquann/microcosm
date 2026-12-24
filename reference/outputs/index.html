@@ -110,6 +110,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/overview/">Pipeline overview</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/preprocessing/">Read preprocessing</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/read-based/">Read-based analysis</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/long-reads/">Long reads (beta)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/assembly/">Assembly and contig analysis</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/binning/">Binning and MAGs</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/bacterial/">Bacterial genome analysis</a></li>
@@ -176,7 +177,7 @@ data-aria-dark="Switch to auto color mode">
 <p>All paths are relative to <code class="docutils literal notranslate"><span class="pre">--outdir</span></code>. Each pipeline page describes the files of its steps: <a class="reference internal" href="../../pipeline/preprocessing/"><span class="std std-doc">preprocessing</span></a>, <a class="reference internal" href="../../pipeline/read-based/"><span class="std std-doc">read-based</span></a>, <a class="reference internal" href="../../pipeline/assembly/"><span class="std std-doc">assembly</span></a>, <a class="reference internal" href="../../pipeline/binning/"><span class="std std-doc">binning</span></a>, <a class="reference internal" href="../../pipeline/bacterial/"><span class="std std-doc">bacterial genomes</span></a>, <a class="reference internal" href="../../pipeline/report/"><span class="std std-doc">MultiQC</span></a>.</p>
 <section id="output-folders-at-a-glance">
 <h2>Output folders at a glance<a class="headerlink" href="#output-folders-at-a-glance" title="Link to this heading">¶</a></h2>
-<p>Click a route to see its folders.</p>
+<p>Click a route to see its folders. Files of long-read samples are listed in <a class="reference internal" href="../../pipeline/long-reads/#output-files"><span class="std std-ref">Long reads</span></a>.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Read-based subworkflow</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -198,24 +199,25 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="16">│   │   ├── &lt;batch-prefix&gt;_phyloseq/
 </span><span data-line="17">│   │   ├── &lt;batch-prefix&gt;_taxburst/
 </span><span data-line="18">│   │   ├── &lt;batch-prefix&gt;_rgi_bwt/
-</span><span data-line="19">│   │   └── &lt;sample_id&gt;/
-</span><span data-line="20">│   │       ├── default/
-</span><span data-line="21">│   │       ├── phyloseq/
-</span><span data-line="22">│   │       ├── taxburst/
-</span><span data-line="23">│   │       └── rgi_bwt/
-</span><span data-line="24">│   ├── sylph/                  (--readbased_taxotools sylph)
-</span><span data-line="25">│   │   ├── profile/  sylphtax/  phyloseq/
-</span><span data-line="26">│   │   └── &lt;batch-prefix&gt;_sylphtax_&lt;datatype&gt;.tsv
-</span><span data-line="27">│   └── Sourmash-YACHT/
-</span><span data-line="28">│       ├── final_results/
-</span><span data-line="29">│       ├── fastmultigather/
-</span><span data-line="30">│       ├── reads_collected/
-</span><span data-line="31">│       ├── sketches/
-</span><span data-line="32">│       │   ├── single_sketches/
-</span><span data-line="33">│       │   └── batch.batch.manysketch.zip
-</span><span data-line="34">│       ├── taxannotate/
-</span><span data-line="35">│       ├── taxmetagenome/
-</span><span data-line="36">│       └── yacht_results/
+</span><span data-line="19">│   │   ├── &lt;batch-prefix&gt;_rgi_bwt_filtered/   (long reads, with --rgi_longread_min_*)
+</span><span data-line="20">│   │   └── &lt;sample_id&gt;/
+</span><span data-line="21">│   │       ├── default/
+</span><span data-line="22">│   │       ├── phyloseq/
+</span><span data-line="23">│   │       ├── taxburst/
+</span><span data-line="24">│   │       └── rgi_bwt/
+</span><span data-line="25">│   ├── sylph/                  (--readbased_taxotools sylph)
+</span><span data-line="26">│   │   ├── profile/  sylphtax/  phyloseq/
+</span><span data-line="27">│   │   └── &lt;batch-prefix&gt;_sylphtax_&lt;datatype&gt;.tsv
+</span><span data-line="28">│   └── Sourmash-YACHT/
+</span><span data-line="29">│       ├── final_results/
+</span><span data-line="30">│       ├── fastmultigather/
+</span><span data-line="31">│       ├── reads_collected/
+</span><span data-line="32">│       ├── sketches/
+</span><span data-line="33">│       │   ├── single_sketches/
+</span><span data-line="34">│       │   └── batch.batch.manysketch.zip
+</span><span data-line="35">│       ├── taxannotate/
+</span><span data-line="36">│       ├── taxmetagenome/
+</span><span data-line="37">│       └── yacht_results/
 </span></pre></div>
 </div>
 </div>

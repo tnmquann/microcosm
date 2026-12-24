@@ -110,6 +110,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="pipeline/overview/">Pipeline overview</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="pipeline/preprocessing/">Read preprocessing</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="pipeline/read-based/">Read-based analysis</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="pipeline/long-reads/">Long reads (beta)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="pipeline/assembly/">Assembly and contig analysis</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="pipeline/binning/">Binning and MAGs</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="pipeline/bacterial/">Bacterial genome analysis</a></li>
@@ -185,7 +186,7 @@ data-aria-dark="Switch to auto color mode">
     <a class="mc-btn" href="https://github.com/tnmquann/microcosm">GitHub</a>
   </div>
   <div class="mc-badges">
-    <span class="mc-badge">v2.0.2</span><span class="mc-badge">Nextflow ≥ 26.04</span>
+    <span class="mc-badge">v2.0.2</span><span class="mc-badge">long reads: 2.1.0-beta.1</span><span class="mc-badge">Nextflow ≥ 26.04</span>
     <span class="mc-badge">Singularity · Apptainer · Docker · Conda</span><span class="mc-badge">MIT license</span>
   </div>
 </div><div class="admonition note">
@@ -197,6 +198,8 @@ get one folder per sample (<a class="reference internal" href="about/changelog/"
 before that day, run <code class="docutils literal notranslate"><span class="pre">nextflow</span> <span class="pre">drop</span> <span class="pre">tnmquann/microcosm</span> <span class="pre">&amp;&amp;</span> <span class="pre">nextflow</span> <span class="pre">pull</span> <span class="pre">tnmquann/microcosm</span> <span class="pre">-r</span> <span class="pre">2.0.2</span></code>.
 2.0.1 mapped sourmash matches to YACHT representatives and made the MultiQC abundance plots follow the datatype parameters.
 2.0.0 added sylph profiling, read-based post-processing, a full bacterial typing and AMR layer, GTDB-Tk and one MultiQC report.
+<strong>Beta: long reads.</strong> The pre-release <code class="docutils literal notranslate"><span class="pre">2.1.0-beta.1</span></code> adds Oxford Nanopore and PacBio HiFi reads to read-based profiling:
+see <a class="reference internal" href="pipeline/long-reads/"><span class="std std-doc">Long reads</span></a>.
 Coming from 1.x? Read <a class="reference internal" href="reference/troubleshooting/#upgrading-from-metaflow-1-x"><span class="std std-ref">Upgrading from metaflow 1.x</span></a>.</p>
 </div>
 <section id="what-microcosm-does">
@@ -262,7 +265,7 @@ changed.</p>
 <tr class="row-even"><td class="text-left"><p><strong>Read-based</strong></p></td>
 <td class="text-left"><p>profile the community and find AMR genes in the reads</p></td>
 <td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--enable_readbase</span></code></p></td>
-<td class="text-left"><p>paired FASTQ</p></td>
+<td class="text-left"><p>paired FASTQ, or <a class="reference internal" href="pipeline/long-reads/"><span class="std std-doc">long reads</span></a> (beta)</p></td>
 </tr>
 <tr class="row-odd"><td class="text-left"><p><strong>Assembly-based</strong></p></td>
 <td class="text-left"><p>recover and characterise genomes (MAGs), optionally type the bacterial ones</p></td>

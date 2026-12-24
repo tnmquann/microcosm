@@ -110,6 +110,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/overview/">Pipeline overview</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/preprocessing/">Read preprocessing</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/read-based/">Read-based analysis</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/long-reads/">Long reads (beta)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/assembly/">Assembly and contig analysis</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/binning/">Binning and MAGs</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/bacterial/">Bacterial genome analysis</a></li>
@@ -139,6 +140,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#input-specifications">Input Specifications</a><ul>
 <li><a class="reference internal" href="#samplesheet-csv-input">Samplesheet CSV Input</a></li>
+<li><a class="reference internal" href="#long-reads-beta">Long reads (beta)</a></li>
 <li><a class="reference internal" href="#directory-input">Directory Input</a></li>
 <li><a class="reference internal" href="#genome-input">Genome Input</a></li>
 </ul>
@@ -200,6 +202,34 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="3"><span class="w">    </span>--input_format<span class="w"> </span>csv
 </span></pre></div>
 </div>
+</section>
+<section id="long-reads-beta">
+<h3>Long reads (beta)<a class="headerlink" href="#long-reads-beta" title="Link to this heading">¶</a></h3>
+<p>From <code class="docutils literal notranslate"><span class="pre">2.1.0-beta.1</span></code> on, read-based profiling (<code class="docutils literal notranslate"><span class="pre">--enable_readbase</span></code>) also takes long reads. Leave the short-read columns empty and fill in:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Column</p></th>
+<th class="head text-left"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">long_reads</span></code></p></td>
+<td class="text-left"><p>One gzipped FASTQ (<code class="docutils literal notranslate"><span class="pre">.fastq.gz</span></code> or <code class="docutils literal notranslate"><span class="pre">.fq.gz</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">long_reads_platform</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ont</span></code> (default when empty) or <code class="docutils literal notranslate"><span class="pre">pacbio_hifi</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">sample_id,run_id,group,short_reads_1,short_reads_2,long_reads,long_reads_platform
+</span><span data-line="2">s1,1,0,data/s1_1.fq.gz,data/s1_2.fq.gz,,
+</span><span data-line="3">s2,1,0,,,data/s2.ont.fastq.gz,ont
+</span><span data-line="4">s3,1,0,,,data/s3.hifi.fastq.gz,pacbio_hifi
+</span></pre></div>
+</div>
+<p>Short-read and long-read samples can share a samplesheet; a row with both read types stops the run. See <a class="reference internal" href="../../pipeline/long-reads/"><span class="std std-doc">Long reads</span></a>.</p>
 </section>
 <section id="directory-input">
 <h3>Directory Input<a class="headerlink" href="#directory-input" title="Link to this heading">¶</a></h3>

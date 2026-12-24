@@ -110,6 +110,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/overview/">Pipeline overview</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/preprocessing/">Read preprocessing</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/read-based/">Read-based analysis</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/long-reads/">Long reads (beta)</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/assembly/">Assembly and contig analysis</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/binning/">Binning and MAGs</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../pipeline/bacterial/">Bacterial genome analysis</a></li>
@@ -143,6 +144,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#read-based-profiling-with-sylph">Read-based profiling with sylph</a></li>
+<li><a class="reference internal" href="#long-reads-nanopore-and-pacbio-hifi-beta">Long reads: Nanopore and PacBio HiFi (beta)</a></li>
 <li><a class="reference internal" href="#read-based-post-processing-phyloseq-taxburst">Read-based post-processing (phyloseq, taxburst)</a></li>
 <li><a class="reference internal" href="#assembly-based-analysis">Assembly-based analysis</a></li>
 <li><a class="reference internal" href="#bacterial-genome-analysis">Bacterial genome analysis</a><ul>
@@ -267,6 +269,25 @@ For comprehensive bacterial and archaeal analysis, we recommend using the <stron
 <li><p><code class="docutils literal notranslate"><span class="pre">--sylph_datatype</span></code> is <code class="docutils literal notranslate"><span class="pre">sequence_abundance</span></code> by default (share of reads, with <code class="docutils literal notranslate"><span class="pre">--estimate-read-counts</span></code>); <code class="docutils literal notranslate"><span class="pre">--sylph_datatype</span> <span class="pre">taxonomic_abundance</span></code> reports the share of genomes instead.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--enable_rgi_bwt</span></code> also works with sylph alone.</p></li>
 </ul>
+</section>
+<section id="long-reads-nanopore-and-pacbio-hifi-beta">
+<h2>Long reads: Nanopore and PacBio HiFi (beta)<a class="headerlink" href="#long-reads-nanopore-and-pacbio-hifi-beta" title="Link to this heading">¶</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">nextflow<span class="w"> </span>run<span class="w"> </span>tnmquann/microcosm<span class="w"> </span>-r<span class="w"> </span><span class="m">2</span>.1.0-beta.1<span class="w"> </span>-profile<span class="w"> </span>singularity<span class="w"> </span><span class="se">\</span>
+</span><span data-line="2"><span class="w">    </span>--input<span class="w"> </span>samples.csv<span class="w"> </span>--outdir<span class="w"> </span>results_longread<span class="w"> </span>--enable_readbase<span class="w"> </span><span class="se">\</span>
+</span><span data-line="3"><span class="w">    </span>--readbased_taxotools<span class="w"> </span>microcosm,sylph<span class="w"> </span><span class="se">\</span>
+</span><span data-line="4"><span class="w">    </span>--sourmash_database<span class="w"> </span>/path/to/db.rocksdb<span class="w"> </span>--sourmash_taxonomy_csv<span class="w"> </span>/path/to/lineages.csv<span class="w"> </span>--yacht_database<span class="w"> </span>/path/to/yacht.json<span class="w"> </span><span class="se">\</span>
+</span><span data-line="5"><span class="w">    </span>--sylph_database<span class="w"> </span>/path/to/gtdb-r226-c200-dbv2.syl2db<span class="w"> </span>--enable_sylphtax<span class="w"> </span>--sylph_taxonomy<span class="w"> </span>/path/to/gtdb_r226_metadata.tsv.gz<span class="w"> </span><span class="se">\</span>
+</span><span data-line="6"><span class="w">    </span>--enable_rgi_bwt<span class="w"> </span>--readbased_postprocess<span class="w"> </span>all
+</span></pre></div>
+</div>
+<p>The samplesheet has the columns <code class="docutils literal notranslate"><span class="pre">long_reads</span></code> and <code class="docutils literal notranslate"><span class="pre">long_reads_platform</span></code> (<a class="reference internal" href="../inputs/#long-reads-beta"><span class="std std-ref">Inputs</span></a>). Common changes:</p>
+<ul class="simple">
+<li><p>Recent basecalling (Dorado, Q20 chemistry): <code class="docutils literal notranslate"><span class="pre">--longread_min_quality</span> <span class="pre">10</span></code>.</p></li>
+<li><p>Reads already trimmed and filtered: <code class="docutils literal notranslate"><span class="pre">--skip_fastplong</span></code>. Already free of host reads: <code class="docutils literal notranslate"><span class="pre">--skip_hostile</span></code>.</p></li>
+<li><p>Porechop_ABI + chopper instead of fastplong: <code class="docutils literal notranslate"><span class="pre">--longread_qc_tool</span> <span class="pre">chopper</span></code>.</p></li>
+<li><p>A filtered copy of the AMR gene tables: <code class="docutils literal notranslate"><span class="pre">--rgi_longread_min_reads</span> <span class="pre">10</span> <span class="pre">--rgi_longread_min_coverage</span> <span class="pre">60</span></code>.</p></li>
+</ul>
+<p>See <a class="reference internal" href="../../pipeline/long-reads/"><span class="std std-doc">Long reads</span></a> for what each step does.</p>
 </section>
 <section id="read-based-post-processing-phyloseq-taxburst">
 <h2>Read-based post-processing (phyloseq, taxburst)<a class="headerlink" href="#read-based-post-processing-phyloseq-taxburst" title="Link to this heading">¶</a></h2>
