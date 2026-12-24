@@ -4,7 +4,7 @@ All paths are relative to `--outdir`. Each pipeline page describes the files of 
 
 ## Output folders at a glance
 
-Click a route to see its folders.
+Click a route to see its folders. Files of long-read samples are listed in [Long reads](../pipeline/long-reads.md#output-files).
 
 :::{dropdown} Read-based subworkflow
 ```text
@@ -26,6 +26,7 @@ outdir/
 │   │   ├── <batch-prefix>_phyloseq/
 │   │   ├── <batch-prefix>_taxburst/
 │   │   ├── <batch-prefix>_rgi_bwt/
+│   │   ├── <batch-prefix>_rgi_bwt_filtered/   (long reads, with --rgi_longread_min_*)
 │   │   └── <sample_id>/
 │   │       ├── default/
 │   │       ├── phyloseq/

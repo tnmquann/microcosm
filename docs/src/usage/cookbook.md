@@ -80,6 +80,27 @@ nextflow run tnmquann/microcosm -r 2.0.2 -profile singularity \
 - `--enable_rgi_bwt` also works with sylph alone.
 
 
+## Long reads: Nanopore and PacBio HiFi (beta)
+
+```bash
+nextflow run tnmquann/microcosm -r 2.1.0-beta.1 -profile singularity \
+    --input samples.csv --outdir results_longread --enable_readbase \
+    --readbased_taxotools microcosm,sylph \
+    --sourmash_database /path/to/db.rocksdb --sourmash_taxonomy_csv /path/to/lineages.csv --yacht_database /path/to/yacht.json \
+    --sylph_database /path/to/gtdb-r226-c200-dbv2.syl2db --enable_sylphtax --sylph_taxonomy /path/to/gtdb_r226_metadata.tsv.gz \
+    --enable_rgi_bwt --readbased_postprocess all
+```
+
+The samplesheet has the columns `long_reads` and `long_reads_platform` ([Inputs](inputs.md#long-reads-beta)). Common changes:
+
+- Recent basecalling (Dorado, Q20 chemistry): `--longread_min_quality 10`.
+- Reads already trimmed and filtered: `--skip_fastplong`. Already free of host reads: `--skip_hostile`.
+- Porechop_ABI + chopper instead of fastplong: `--longread_qc_tool chopper`.
+- A filtered copy of the AMR gene tables: `--rgi_longread_min_reads 10 --rgi_longread_min_coverage 60`.
+
+See [Long reads](../pipeline/long-reads.md) for what each step does.
+
+
 ## Read-based post-processing (phyloseq, taxburst)
 
 ```bash

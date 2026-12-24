@@ -1,6 +1,6 @@
 # Read preprocessing
 
-Every route that starts from reads first checks, trims and decontaminates them.
+Every route that starts from reads first checks, trims and decontaminates them. This page is about short reads; long reads (beta) use other tools, see [Long reads](long-reads.md#preprocessing).
 
 These steps trim away the adapter sequences present in input reads, remove low-quality bases, and discard reads that are too short. It also removes host contaminants. FastQC is run for visualizing the general quality metrics of the sequencing runs before and after trimming.
 

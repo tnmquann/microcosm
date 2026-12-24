@@ -5,7 +5,7 @@ Every run ends with one [MultiQC](https://multiqc.info/) report, `MultiQC/<prefi
 
 | Part | Sections |
 | :--- | :--- |
-| **Reads** | FastQC (raw and after host removal), fastp, hostile |
+| **Reads** | FastQC (raw and after host removal), fastp, hostile; long reads (beta): NanoPlot (raw and after preprocessing), fastplong or Porechop_ABI, and a separate RGI bwt section marked EXPERIMENTAL |
 | **Read-based profiles** | microcosm top taxa (tab per rank; needs `--readbased_postprocess all`), sylph profile, sylph-tax, RGI bwt (table + AMR gene families) |
 | **Assemblies and contigs** | QUAST, Bowtie2, contig summary (SeqKit + coverage), Pyrodigal or Prokka, geNomad, Tiara, skani |
 | **Bins** | Tiara domains, QUAST, assembly_stats, CheckM2, CheckM, BUSCO, GUNC, Prokka / Bakta, GTDB-Tk or sourmash, bin taxonomy and summary |

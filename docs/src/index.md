@@ -21,7 +21,7 @@ myst:
     <a class="mc-btn" href="https://github.com/tnmquann/microcosm">GitHub</a>
   </div>
   <div class="mc-badges">
-    <span class="mc-badge">v2.0.2</span><span class="mc-badge">Nextflow ≥ 26.04</span>
+    <span class="mc-badge">v2.0.2</span><span class="mc-badge">long reads: 2.1.0-beta.1</span><span class="mc-badge">Nextflow ≥ 26.04</span>
     <span class="mc-badge">Singularity · Apptainer · Docker · Conda</span><span class="mc-badge">MIT license</span>
   </div>
 </div>
@@ -35,6 +35,8 @@ get one folder per sample ([changelog](about/changelog.md)).
 before that day, run `nextflow drop tnmquann/microcosm && nextflow pull tnmquann/microcosm -r 2.0.2`.
 2.0.1 mapped sourmash matches to YACHT representatives and made the MultiQC abundance plots follow the datatype parameters.
 2.0.0 added sylph profiling, read-based post-processing, a full bacterial typing and AMR layer, GTDB-Tk and one MultiQC report.
+**Beta: long reads.** The pre-release `2.1.0-beta.1` adds Oxford Nanopore and PacBio HiFi reads to read-based profiling:
+see [Long reads](pipeline/long-reads.md).
 Coming from 1.x? Read [Upgrading from metaflow 1.x](reference/troubleshooting.md#upgrading-from-metaflow-1x).
 :::
 
@@ -90,7 +92,7 @@ changed.
 
 | Route | Use it to | Switch | Start from |
 | :--- | :--- | :--- | :--- |
-| **Read-based** | profile the community and find AMR genes in the reads | `--enable_readbase` | paired FASTQ |
+| **Read-based** | profile the community and find AMR genes in the reads | `--enable_readbase` | paired FASTQ, or [long reads](pipeline/long-reads.md) (beta) |
 | **Assembly-based** | recover and characterise genomes (MAGs), optionally type the bacterial ones | default (+ `--enable_bacterial_downstream`) | paired FASTQ or assemblies |
 | **Genome input** | type and screen genome FASTA files (isolates, external MAGs) | `--genome_input` | FASTA |
 
@@ -185,6 +187,7 @@ usage/cookbook
 pipeline/overview
 pipeline/preprocessing
 pipeline/read-based
+pipeline/long-reads
 pipeline/assembly
 pipeline/binning
 pipeline/bacterial

@@ -98,6 +98,10 @@ process {
 ## Antimicrobial resistance genes (ARGs) read-based analysis
 
 ### RGI_BWT
+:::{note}
+AMR genes from long reads are **experimental** and shown with a filter in the report; see [Long reads](long-reads.md#amr-genes-experimental).
+:::
+
 [rgi_bwt](https://github.com/arpcard/rgi/blob/master/docs/rgi_bwt.rst) tool is a specialized module within the Resistance Gene Identifier (RGI) suite designed to analyze metagenomic reads in FASTQ format by aligning them against the Comprehensive Antibiotic Resistance Database (CARD). It supports popular aligners such as KMA (default), Bowtie2, and BWA to identify antibiotic resistance genes across various model types, including protein homologs, variants, and rRNA mutations. Users can further expand the search to include CARD’s "WildCARD" dataset to capture broader allelic diversity from environmental and clinical samples. The tool generates comprehensive tab-delimited reports at both the allele and gene levels, providing detailed metrics on read mapping, percentage coverage, depth, and SNPs to facilitate in-depth resistome profiling.
 
 :::{dropdown} Output files

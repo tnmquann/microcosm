@@ -28,6 +28,24 @@ nextflow run main.nf \
     --input /path/to/your/samples.csv \
     --input_format csv
 ```
+### Long reads (beta)
+
+From `2.1.0-beta.1` on, read-based profiling (`--enable_readbase`) also takes long reads. Leave the short-read columns empty and fill in:
+
+| Column | Description |
+| :--- | :--- |
+| `long_reads` | One gzipped FASTQ (`.fastq.gz` or `.fq.gz`) |
+| `long_reads_platform` | `ont` (default when empty) or `pacbio_hifi` |
+
+```text
+sample_id,run_id,group,short_reads_1,short_reads_2,long_reads,long_reads_platform
+s1,1,0,data/s1_1.fq.gz,data/s1_2.fq.gz,,
+s2,1,0,,,data/s2.ont.fastq.gz,ont
+s3,1,0,,,data/s3.hifi.fastq.gz,pacbio_hifi
+```
+
+Short-read and long-read samples can share a samplesheet; a row with both read types stops the run. See [Long reads](../pipeline/long-reads.md).
+
 ### Directory Input
 
 This format currently supports only paired-end reads. Supported file patterns: `*_{1,2}*.{fastq,fastq.gz,fq,fq.gz}`.

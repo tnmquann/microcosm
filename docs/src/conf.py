@@ -99,6 +99,10 @@ def write_parameters(app):
     lines = [
         "# Parameters",
         "",
+        "This list is for the beta `2.1.0-beta.1`. The long-read parameters (`--longread_*`, `--rgi_longread_*`, `--rgi_kma_*`,",
+        "`--fastplong_args`, `--porechop_abi_args`, `--chopper_args`, `--nanoplot_args`) and `--skip_hostile`, `--skip_nanoplot`,",
+        "`--skip_fastplong`, `--skip_porechop_abi`, `--skip_chopper` are not in 2.0.2; all others are the same.",
+        "",
         "Every parameter of microcosm, generated from `nextflow_schema.json` (the same file Nextflow validates your",
         "run against). Give them on the command line (`--name value`) or in a `-params-file`.",
         "Run `nextflow run tnmquann/microcosm -r 2.0.2 --help` for the same list in the terminal.",

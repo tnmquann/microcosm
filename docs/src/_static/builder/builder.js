@@ -27,9 +27,15 @@
   // SINCE: parameter -> first release that has it; a parameter newer than the chosen release is left out of the
   // output (with a note). FIXES: what a release fixed, shown when an older release is chosen.
   var RELEASES = ['2.0.2', '2.0.1', '2.0.0'];
+  // pre-releases: offered in the picker, never the default
+  var BETAS = ['2.1.0-beta.1'];
   var SINCE = {
     vamb_minfasta: '2.0.2', comebin_seed_fallback: '2.0.2', comebin_save_embeddings: '2.0.2',
-    concoct_chunksize: '2.0.2', concoct_overlap: '2.0.2', concoct_merge_last: '2.0.2', save_spades_graph: '2.0.2'
+    concoct_chunksize: '2.0.2', concoct_overlap: '2.0.2', concoct_merge_last: '2.0.2', save_spades_graph: '2.0.2',
+    longread_qc_tool: '2.1.0-beta.1', longread_min_quality: '2.1.0-beta.1', longread_min_length: '2.1.0-beta.1',
+    fastplong_args: '2.1.0-beta.1', porechop_abi_args: '2.1.0-beta.1', chopper_args: '2.1.0-beta.1', nanoplot_args: '2.1.0-beta.1',
+    skip_nanoplot: '2.1.0-beta.1', skip_fastplong: '2.1.0-beta.1', skip_porechop_abi: '2.1.0-beta.1', skip_chopper: '2.1.0-beta.1', skip_hostile: '2.1.0-beta.1',
+    rgi_kma_longread_args: '2.1.0-beta.1', rgi_kma_hifi_args: '2.1.0-beta.1', rgi_longread_min_reads: '2.1.0-beta.1', rgi_longread_min_coverage: '2.1.0-beta.1'
   };
   var FIXES = {
     '2.0.2': 'the GUNC database download failed (GUNC 1.1.0 rejects "progenomes" / "gtdb"); COMEBin made no bins for ' +
@@ -44,15 +50,30 @@
   // releases published again under the same tag: a copy Nextflow already downloaded keeps the old code until it is pulled
   var RERELEASED = { '2.0.2': '2026-12-20' };
   function verParts(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
+  // 2.1.0-beta.1 < 2.1.0-beta.2 < 2.1.0
   function cmpVer(a, b) {
+    var base = cmpNumbers(String(a).split('-')[0], String(b).split('-')[0]);
+    if (base) return base;
+    var pre = [a, b].map(function (v) { var m = String(v).match(/-beta\.(\d+)$/); return m ? Number(m[1]) : Infinity; });
+    return pre[0] === pre[1] ? 0 : (pre[0] < pre[1] ? -1 : 1);
+  }
+  function cmpNumbers(a, b) {
     var x = verParts(a), y = verParts(b);
     for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); }
     return 0;
   }
-  function isRelease(v) { return /^\d+(\.\d+)*$/.test(String(v || '')); }
+  function isRelease(v) { return /^\d+(\.\d+)*(-beta\.\d+)?$/.test(String(v || '')); }
   function rev() { return S.nf.revision || VERSION; }
   // parameter available in the chosen release (dev and unknown tags: everything)
   function supported(name) { return !SINCE[name] || !isRelease(rev()) || cmpVer(rev(), SINCE[name]) >= 0; }
+  // Long reads (read-based route, samplesheet only) came with 2.1.0-beta.1
+  var LONGREAD_RELEASE = '2.1.0-beta.1';
+  function longreadRelease() { return !isRelease(rev()) || cmpVer(rev(), LONGREAD_RELEASE) >= 0; }
+  function longReadsAsked() { return reads() && get('input_format') !== 'directory' && S.ui.readType !== 'short'; }
+  function longReads() { return longReadsAsked() && longreadRelease(); }
+  function shortReads() { return !longReads() || S.ui.readType === 'both'; }
+  function cleanLong() { return longReads() && !on('skip_preprocess'); }
+  function longTool(t) { return cleanLong() && get('longread_qc_tool') === t; }
   // GUNC database names: GUNC 1.1.0 names since 2.0.2; 2.0.0 and 2.0.1 accepted only progenomes / gtdb
   var GUNC_TO_OLD = { 'progenomes_2.1': 'progenomes', 'gtdb_95': 'gtdb' };
   var GUNC_TO_NEW = { progenomes: 'progenomes_2.1', gtdb: 'gtdb_95' };
@@ -84,7 +105,7 @@
     return {
       route: null, step: 'route', seen: {},
       p: {},
-      ui: { db: {}, lineage: 'filled', hostRef: 'auto', asmStart: 'reads', memUnit: 'GB', timeUnit: 'h' },
+      ui: { db: {}, lineage: 'filled', hostRef: 'auto', readType: 'short', asmStart: 'reads', memUnit: 'GB', timeUnit: 'h' },
       nf: { profile: 'singularity', revision: VERSION, workDir: '', resume: true, bg: false, executor: 'local',
         queue: '', account: '', queueSize: '', cacheDir: '' },
       fmt: 'cmd'
@@ -258,7 +279,7 @@
     var cur = Object.prototype.hasOwnProperty.call(S.p, name) ? S.p[name] : '';
     var input = h('input', {
       type: 'number', id: 'in-' + name, class: 'mcb-input is-num', value: cur, step: opts.step || 'any',
-      min: opts.min, placeholder: def(name) !== undefined && def(name) !== null ? String(def(name)) : '',
+      min: opts.min, placeholder: opts.placeholder || (def(name) !== undefined && def(name) !== null ? String(def(name)) : ''),
       oninput: function (e) {
         var v = e.target.value === '' ? '' : Number(e.target.value);
         if (P[name] && P[name].type === 'integer' && v !== '') v = Math.round(v);
@@ -394,7 +415,7 @@
           get('bin_classifier') === 'gtdbtk' ? filled('gtdbtk_db') : filled('sourmash_database') && filled('sourmash_taxonomy_csv')]]);
         break;
       case 'preprocess':
-        if (!on('skip_preprocess') && S.ui.hostRef === 'local') need('Own host index', [['hostile index folder', filled('hostile_reference')], ['Index name matching the files', null]]);
+        if (ownHost()) need('Own host index', [['hostile index folder', filled('hostile_reference')], ['Index name matching the files', null]]);
         break;
       case 'profile':
         if (useMicrocosm()) need('sourmash', [['sourmash database', filled('sourmash_database')], ['Lineages file', filled('sourmash_taxonomy_csv')]]);
@@ -507,13 +528,26 @@
       render: renderInput
     },
     {
-      id: 'preprocess', title: 'Read cleaning', lead: 'Trim adapters with fastp and remove host reads with hostile.',
+      id: 'preprocess', title: 'Read cleaning', lead: 'Trim adapters, drop poor reads and remove host DNA.',
       when: function () { return (reads() || asm()) && !fromAssemblies(); },
-      summary: function () { return on('skip_preprocess') ? 'off' : (S.ui.hostRef === 'local' ? 'own host index' : 'human host'); },
+      summary: function () {
+        if (on('skip_preprocess')) return 'off';
+        var host = on('skip_hostile') && supported('skip_hostile') ? 'host reads kept' : (S.ui.hostRef === 'local' ? 'own host index' : 'human host');
+        return (longReads() ? get('longread_qc_tool') + ' · ' : '') + host;
+      },
       params: [always('skip_preprocess'),
-        cond('hostile_reference', function () { return !on('skip_preprocess') && S.ui.hostRef === 'local'; }),
-        cond('hostile_index', function () { return !on('skip_preprocess') && S.ui.hostRef === 'local'; }),
-        cond('hostile_ref_name', function () { return !on('skip_preprocess') && S.ui.hostRef === 'local'; })],
+        cond('skip_hostile', function () { return !on('skip_preprocess'); }),
+        cond('hostile_reference', ownHost), cond('hostile_index', ownHost), cond('hostile_ref_name', ownHost),
+        cond('longread_qc_tool', cleanLong),
+        cond('longread_min_quality', function () { return longTool('fastplong') ? !on('skip_fastplong') : longTool('chopper') && !on('skip_chopper'); }),
+        cond('longread_min_length', function () { return longTool('fastplong') ? !on('skip_fastplong') : longTool('chopper') && !on('skip_chopper'); }),
+        cond('skip_fastplong', function () { return longTool('fastplong'); }),
+        cond('fastplong_args', function () { return longTool('fastplong') && !on('skip_fastplong'); }),
+        cond('skip_porechop_abi', function () { return longTool('chopper'); }),
+        cond('porechop_abi_args', function () { return longTool('chopper') && !on('skip_porechop_abi'); }),
+        cond('skip_chopper', function () { return longTool('chopper'); }),
+        cond('chopper_args', function () { return longTool('chopper') && !on('skip_chopper'); }),
+        cond('skip_nanoplot', cleanLong), cond('nanoplot_args', function () { return cleanLong() && !on('skip_nanoplot'); })],
       adv: ['preprocessing_options'],
       render: renderPreprocess
     },
@@ -541,7 +575,9 @@
       params: [always('enable_rgi_bwt'),
         cond('rgi_preparecarddb_dir', function () { return on('enable_rgi_bwt') && db('card') === 'local'; }),
         cond('save_rgi_db', function () { return on('enable_rgi_bwt') && db('card') !== 'local'; }),
-        cond('rgi_aligner', function () { return on('enable_rgi_bwt'); })],
+        cond('rgi_aligner', function () { return on('enable_rgi_bwt') && !longReads(); }),
+        cond('rgi_longread_min_reads', longRgi), cond('rgi_longread_min_coverage', longRgi),
+        cond('rgi_kma_longread_args', longRgi), cond('rgi_kma_hifi_args', longRgi)],
       adv: ['rgi_options'],
       advTest: function () { return on('enable_rgi_bwt'); },
       render: renderReadsAmr
@@ -731,6 +767,8 @@
     ['seqsero2', 'SeqSero2', 'Salmonella serotype, second opinion'], ['genotyphi', 'GenoTyphi', 'S. Typhi genotype'], ['paratype', 'Paratype', 'S. Paratyphi A genotype'],
     ['amrfinderplus', 'AMRFinderPlus', 'NCBI reference; genes and point mutations'], ['abricate', 'ABRicate', 'quick screen'], ['rgi', 'RGI', 'CARD resistance models'],
     ['resfinder', 'ResFinder', 'acquired genes, mutations, disinfectants'], ['deeparg', 'DeepARG', 'finds distant, novel genes'], ['argnorm', 'ARGnorm', 'puts all results on one drug-class scale']];
+  function ownHost() { return !on('skip_preprocess') && !(on('skip_hostile') && supported('skip_hostile')) && S.ui.hostRef === 'local'; }
+  function longRgi() { return longReads() && on('enable_rgi_bwt'); }
   function binnerOn(b) { return binningOn() && !on('skip_' + b); }
   function qcTool(t) { return binningOn() && !on('skip_binqc') && binqcTools().indexOf(t) >= 0; }
   function bakta() { return binningOn() && !on('skip_bin_annotation') && get('bin_annotation_tool') === 'bakta'; }
@@ -832,9 +870,25 @@
         out.push(textInput('input', { label: 'FASTQ folder', placeholder: '/data/run_01/fastq', required: true, wide: true,
           help: 'Paired files named like sample_1.fq.gz / sample_2.fq.gz or sample_R1.fastq.gz / sample_R2.fastq.gz.' }));
       } else {
+        if (reads()) {
+          out.push(segmented('Which reads do the samples have?', [
+            { value: 'short', label: 'Short (Illumina, paired)' }, { value: 'long', label: 'Long (Nanopore, PacBio HiFi)' }, { value: 'both', label: 'Some short, some long' }
+          ], S.ui.readType, function (v) {
+            S.ui.readType = v;
+            if (v !== 'short' && !longreadRelease()) S.nf.revision = BETAS[0];  // only the beta reads long_reads
+          }, { wide: true, help: 'Each sample has one read type; one samplesheet can mix short-read and long-read samples.' }));
+          if (longReads() && rev().indexOf('-beta') > 0) {
+            out.push(note('info', ['Long reads are a ', h('strong', null, 'beta'), ' feature: the command runs microcosm ', code(rev()),
+              '. Assembly of long reads and samples with both read types are not supported yet.']));
+          }
+        }
         out.push(textInput('input', { label: 'Samplesheet', placeholder: 'samples.csv', required: true, wide: true,
-          help: 'One row per sample and run; runs of one sample are merged after cleaning.' }));
+          help: longReads() ? 'One row per sample. Long reads: one .fastq.gz in long_reads, and ont or pacbio_hifi in long_reads_platform (empty = ont).' :
+            'One row per sample and run; runs of one sample are merged after cleaning.' }));
         out.push(h('p', { class: 'mcb-inline' }, templateLink('samples.csv', 'Download a samples.csv template',
+          longReads() ? 'sample_id,run_id,group,short_reads_1,short_reads_2,long_reads,long_reads_platform\n' +
+            (shortReads() ? 'sample1,1,0,data/sample1_1.fq.gz,data/sample1_2.fq.gz,,\n' : '') +
+            'sample2,1,0,,,data/sample2.ont.fastq.gz,ont\nsample3,1,0,,,data/sample3.hifi.fastq.gz,pacbio_hifi\n' :
           'sample_id,run_id,group,short_reads_1,short_reads_2,long_reads\nsample1,1,0,data/sample1_1.fq.gz,data/sample1_2.fq.gz,\nsample2,1,0,data/sample2_1.fq.gz,data/sample2_2.fq.gz,\n')));
       }
       if (fromAssemblies()) {
@@ -849,18 +903,51 @@
 
   function renderPreprocess() {
     var out = [paramToggle('skip_preprocess', 'Remove adapters, poor-quality reads and host DNA?',
-      'Recommended for raw reads: leftover adapters and human reads end up in the profiles and assemblies, and human reads should not be shared. Turn off only for reads you already cleaned. Uses fastp, then hostile.', true)];
-    if (!on('skip_preprocess')) {
-      out.push(segmented('Whose DNA should be removed?', [
+      'Recommended for raw reads: leftover adapters and human reads end up in the profiles and assemblies, and human reads should not be shared. Turn off only for reads you already cleaned. Uses ' +
+      (longReads() ? (shortReads() ? 'fastp (short reads) and ' : '') + get('longread_qc_tool') + ' (long reads)' : 'fastp') + ', then hostile.', true)];
+    if (on('skip_preprocess')) return out;
+    if (cleanLong()) out.push(renderLongClean());
+    var host = [];
+    if (supported('skip_hostile')) {
+      host.push(paramToggle('skip_hostile', 'Remove host reads?', 'Turn off for samples without a host, such as pure cultures or water. Uses hostile' +
+        (longReads() ? ' (minimap2 for long reads; about 13 GB of memory for the human genome).' : '.'), true));
+    }
+    if (!(on('skip_hostile') && supported('skip_hostile'))) {
+      host.push(segmented('Whose DNA should be removed?', [
         { value: 'auto', label: 'Human (downloaded automatically)' }, { value: 'local', label: 'Another host: I have an index' }
-      ], S.ui.hostRef, function (v) { S.ui.hostRef = v; }, { wide: true, help: 'For animal, plant or other hosts, build a Bowtie2 index of the host genome first (see Databases).' }));
+      ], S.ui.hostRef, function (v) { S.ui.hostRef = v; }, { wide: true, help: longReads() && !shortReads() ?
+        'For animal, plant or other hosts, a FASTA file of the host genome is enough for long reads.' :
+        'For animal, plant or other hosts, build a Bowtie2 index of the host genome first (see Databases).' }));
       if (S.ui.hostRef === 'local') {
-        out.push(h('div', { class: 'mcb-grid' },
-          textInput('hostile_reference', { label: 'Index folder', placeholder: '/db/hostile', required: true, help: 'Folder holding the Bowtie2 index files.' }),
+        host.push(h('div', { class: 'mcb-grid' },
+          textInput('hostile_reference', { label: 'Index folder', placeholder: '/db/hostile', required: true,
+            help: 'Folder holding ' + [shortReads() ? 'the Bowtie2 index files (short reads)' : null, longReads() ? '<name>.fa, <name>.fa.gz or <name>.mmi (long reads)' : null].filter(Boolean).join(' and ') + '.' }),
           textInput('hostile_index', { label: 'Index name', placeholder: 'human-t2t-hla', help: 'Prefix of the index files in that folder.' })));
       }
     }
+    out.push(longReads() ? section('Host reads', host) : host);
     return out;
+  }
+
+  function renderLongClean() {
+    var tool = get('longread_qc_tool'), filters = tool === 'fastplong' ? !on('skip_fastplong') : !on('skip_chopper');
+    return section('Long reads', [
+      paramSeg('longread_qc_tool', 'Which tool should clean the long reads?', [
+        { value: 'fastplong', label: 'fastplong (recommended)' }, { value: 'chopper', label: 'Porechop_ABI + chopper' }
+      ], 'fastplong trims adapters and filters reads in one step, for Nanopore and HiFi. Porechop_ABI trims Nanopore adapters only; chopper then filters.'),
+      tool === 'fastplong' ? paramToggle('skip_fastplong', 'Trim and filter the reads?', 'Turn off when the reads were already trimmed and filtered.', true) : null,
+      tool === 'chopper' ? paramToggle('skip_porechop_abi', 'Trim Nanopore adapters?', 'Turn off when the basecaller (e.g. Dorado) already trimmed them; Porechop_ABI is slow. Uses Porechop_ABI.', true) : null,
+      tool === 'chopper' ? paramToggle('skip_chopper', 'Drop short and poor-quality reads?', 'Uses chopper.', true) : null,
+      filters ? h('div', { class: 'mcb-grid' },
+        numberInput('longread_min_quality', { label: 'Lowest mean read quality (Phred)', min: 0, help: 'Q7 keeps older Nanopore data; Q10 or more suits recent basecalling, Q20 HiFi.' }),
+        numberInput('longread_min_length', { label: 'Shortest read (bp)', step: 1, min: 0, help: 'Low by default, because clinical samples can have many reads below 500 bp.' })) : null,
+      paramToggle('skip_nanoplot', 'Check read length and quality before and after?', 'Plots per sample and a table in the report. Uses NanoPlot.', true),
+      h('div', { class: 'mcb-grid' },
+        tool === 'fastplong' && !on('skip_fastplong') ? textInput('fastplong_args', { label: 'Extra fastplong options', placeholder: '--cut_tail', help: 'Passed to the tool as typed.' }) : null,
+        tool === 'chopper' && !on('skip_porechop_abi') ? textInput('porechop_abi_args', { label: 'Extra Porechop_ABI options', placeholder: '--ab_initio', help: 'Passed to the tool as typed.' }) : null,
+        tool === 'chopper' && !on('skip_chopper') ? textInput('chopper_args', { label: 'Extra chopper options', placeholder: '--headcrop 10', help: 'Passed to the tool as typed.' }) : null,
+        !on('skip_nanoplot') ? textInput('nanoplot_args', { label: 'Extra NanoPlot options', placeholder: '--maxlength 40000', help: 'Passed to the tool as typed.' }) : null)
+    ]);
   }
 
   function renderProfile() {
@@ -916,7 +1003,18 @@
       'Gives the resistance genes of each sample and how abundant they are, without assembling, so it also catches genes of rare organisms. It does not tell which organism carries a gene. Uses RGI bwt and the CARD database.')];
     if (on('enable_rgi_bwt')) {
       out.push(cardDb());
-      out.push(paramSeg('rgi_aligner', 'Read aligner', [{ value: 'kma', label: 'KMA (recommended)' }, { value: 'bowtie2', label: 'Bowtie2' }, { value: 'bwa', label: 'BWA' }]));
+      if (!longReads()) out.push(paramSeg('rgi_aligner', 'Read aligner', [{ value: 'kma', label: 'KMA (recommended)' }, { value: 'bowtie2', label: 'Bowtie2' }, { value: 'bwa', label: 'BWA' }]));
+      else out.push(section('Long reads', [
+        note('error', [h('strong', null, 'EXPERIMENTAL. '), 'AMR genes from long reads are mapped with KMA. The report shows only genes above the two limits below; ' +
+          'the result tables always keep every gene. Confirm genes of interest: close homologues can still be false positives.']),
+        h('div', { class: 'mcb-grid' },
+          numberInput('rgi_longread_min_reads', { label: 'Show genes with at least this many reads', step: 1, min: 0, placeholder: '10', help: 'Empty = 10 in the report.' }),
+          numberInput('rgi_longread_min_coverage', { label: 'Show genes covered at least this much (%)', min: 0, placeholder: '60', help: 'Empty = 60 in the report.' })),
+        h('p', { class: 'mcb-help' }, 'If you fill in one or both, the "AMR results of all samples" tables also get a filtered copy that uses only the limits you set.'),
+        h('div', { class: 'mcb-grid' },
+          textInput('rgi_kma_longread_args', { label: 'KMA options for Nanopore samples', help: '-bcNano is KMA\'s base calling for Nanopore reads.' }),
+          textInput('rgi_kma_hifi_args', { label: 'KMA options for HiFi samples', placeholder: 'none' }))
+      ]));
     }
     return out;
   }
@@ -937,7 +1035,8 @@
     }
     if (mode === 'rgi_bwt') {
       if (!rgi) return { why: 'Needs the AMR genes in reads step (RGI bwt) to be on.', fix: { step: 'readsamr', label: 'Go to AMR genes in reads' } };
-      return { gives: 'The RGI bwt results of every sample gathered in one folder, ready to compare across samples. Works with either profiler.' };
+      return { gives: 'The RGI bwt results of every sample gathered in one folder, ready to compare across samples. Works with either profiler.' +
+        (longRgi() && (filled('rgi_longread_min_reads') || filled('rgi_longread_min_coverage')) ? ' Long-read samples also get a filtered copy.' : '') };
     }
     if (syl && !tax) return { why: 'sylph results need lineages for the phyloseq tables: turn on sylph-tax.', fix: toProfile };
     var parts = ['phyloseq tables (' + [mic ? 'sourmash + YACHT' : null, syl ? 'sylph-tax' : null].filter(Boolean).join(', ') + ')'];
@@ -1247,14 +1346,14 @@
   }
   function versionField(compact) {
     var cur = rev();
-    var list = RELEASES.slice();
+    var list = [RELEASES[0]].concat(BETAS, RELEASES.slice(1));
     if (list.indexOf(cur) < 0 && cur !== 'dev') list.push(cur);  // a tag from a saved link
     var select = h('select', {
       class: 'mcb-select' + (compact ? ' is-compact' : ''), id: compact ? 'nf-revision-head' : 'nf-revision',
       'aria-label': 'microcosm version',
       onchange: function (e) { S.nf.revision = e.target.value; commit(true); }
     }, list.map(function (v) {
-      return h('option', { value: v, selected: v === cur ? true : null }, v + (v === RELEASES[0] ? ' (latest)' : ''));
+      return h('option', { value: v, selected: v === cur ? true : null }, v + (v === RELEASES[0] ? ' (latest)' : v.indexOf('-beta') > 0 ? ' (beta)' : ''));
     }).concat([h('option', { value: 'dev', selected: cur === 'dev' ? true : null }, 'dev (unreleased)')]));
     if (compact) return h('label', { class: 'mcb-version' }, h('span', null, 'microcosm'), select);
     var fixes = missedFixes();
@@ -1350,6 +1449,7 @@
     function err(step, msg) { list.push({ level: 'error', step: step, msg: msg }); }
     function warn(step, msg) { list.push({ level: 'warn', step: step, msg: msg }); }
     if (!S.route) { err('route', 'choose what the run should do'); return list; }
+    if (longReadsAsked() && !longreadRelease()) err('input', 'long reads need microcosm ' + LONGREAD_RELEASE + ' or later: choose it as the version, or choose short reads');
     Object.keys(S.p).forEach(function (n) {
       if (!supported(n)) warn('run', '--' + n + ' needs microcosm ' + SINCE[n] + ' or later; it is left out for ' + rev());
     });
@@ -1373,7 +1473,7 @@
       else if (get('input_format') !== 'directory' && !/\.csv$/i.test(get('input'))) warn('input', 'the samplesheet should be a .csv file');
       if (fromAssemblies() && !filled('assembly_input')) err('input', 'give the assemblies samplesheet');
     }
-    if ((reads() || asm()) && !fromAssemblies() && !on('skip_preprocess') && S.ui.hostRef === 'local' && !filled('hostile_reference')) err('preprocess', 'give the hostile index folder');
+    if ((reads() || asm()) && !fromAssemblies() && ownHost() && !filled('hostile_reference')) err('preprocess', 'give the hostile index folder');
     if (reads()) {
       if (!taxotools().length) err('profile', 'choose a profiler');
       if (useMicrocosm()) {
@@ -1458,6 +1558,8 @@
           return;
         }
         out.push([n, S.p[n]]);
+        // before 2.1.0-beta.1 --hostile_index had no effect with --hostile_reference: the name came from --hostile_ref_name
+        if (n === 'hostile_index' && !longreadRelease() && !seen.hostile_ref_name && !filled('hostile_ref_name')) out.push(['hostile_ref_name', S.p[n]]);
       });
     });
     return out;
@@ -1808,7 +1910,7 @@
 
   fetch(SCHEMA_URL).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (schema) {
     VERSION = schema.version || VERSION;
-    if (isRelease(VERSION) && RELEASES.indexOf(VERSION) < 0) { RELEASES.unshift(VERSION); RELEASES.sort(function (a, b) { return cmpVer(b, a); }); }
+    if (isRelease(VERSION) && VERSION.indexOf('-beta') < 0 && RELEASES.indexOf(VERSION) < 0) { RELEASES.unshift(VERSION); RELEASES.sort(function (a, b) { return cmpVer(b, a); }); }
     VERSION = RELEASES[0];
     schema.groups.forEach(function (g) {
       GROUPS[g.id] = Object.keys(g.params);

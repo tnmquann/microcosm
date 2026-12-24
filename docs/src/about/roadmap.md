@@ -10,6 +10,11 @@
 
 ## Development Roadmap
 
+### In beta: 2.1.0-beta.1
+
+- **Long reads** (Oxford Nanopore, PacBio HiFi) in read-based profiling: NanoPlot, fastplong or Porechop_ABI + chopper, hostile, sourmash + YACHT, sylph, RGI bwt (experimental).
+- Parameters set in a `-c` config file now take effect; samples without any known genome no longer stop the run.
+
 ### Done in 2.0.2
 
 - **COMEBin 1.1.0** with a marker seed fallback (`--comebin_seed_fallback`) for samples dominated by one genome; optional embeddings output (`--comebin_save_embeddings`).
@@ -39,8 +44,8 @@
 - **More species-specific typing:**
   e.g. *Enterobacter* and other priority pathogens.
 
-- **Long-read Metagenome Support:**
-  Extend pipeline compatibility to handle long-read sequencing data, broadening the range of supported technologies.
+- **Long-read assembly and binning**, and samples with both short and long reads
+  (read-based profiling of long reads is in the 2.1.0 beta).
 
 - **Read preprocessing:** PhiX removal and depth normalization (BBNorm).
 
